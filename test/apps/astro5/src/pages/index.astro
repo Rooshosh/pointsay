@@ -1,0 +1,18 @@
+---
+import Card from '../components/Card.astro';
+const dishes = [{ name: 'Soup', price: 90 }, { name: 'Fish', price: 180 }];
+---
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Menu</title></head>
+  <body>
+    <main>
+      <h1>Menu today</h1>
+      <button class="add">Order</button>
+      {dishes.map(dish => (
+        <Card title={dish.name}>
+          <p class="price">{dish.price} kr</p>
+        </Card>
+      ))}
+    </main>
+  </body>
+</html>

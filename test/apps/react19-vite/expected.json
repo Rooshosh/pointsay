@@ -1,0 +1,2 @@
+{ "url": "http://localhost:5311/", "hot": ["src/App.tsx", "Menu today", "Menu tonight"],
+  "sources": { "h1": "src/App.tsx:11 (App)", "button.add": "src/App.tsx:12 (App)", ".card h2": "src/Card.tsx:6 (Card)", ".card .price": "src/App.tsx:17 (App)" } }

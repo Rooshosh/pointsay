@@ -20,6 +20,7 @@ export function describe(element: Element, selected?: string): Described {
   return {
     key: `${page} ${path}`,
     tag: element.localName,
+    classes: [...element.classList],
     name: nameOf(element),
     text: textOf(element),
     selected: selected && shorten(selected, 120),

@@ -10,7 +10,7 @@ import { servePage, servePointsay } from '../tools/serve.mjs';
 import { movement } from './movement.mjs';
 import { add, report, score } from './score.mjs';
 
-const AT_ONCE = 4;
+const AT_ONCE = Number(process.env.AT_ONCE ?? 4);
 const [folder, part = 'held-out', name = 'chromium'] = process.argv.slice(2);
 const sets = JSON.parse(await readFile(new URL('reviews.json', import.meta.url), 'utf8'));
 const { page: file, reviews } = sets[part];

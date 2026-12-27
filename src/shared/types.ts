@@ -19,6 +19,8 @@ export interface Target {
   /** The same element keeps the same key for a whole recording. */
   key: string;
   tag: string;
+  /** Only for finding the source; not kept in a review. */
+  classes?: string[];
   /** Short name such as `button.order`. */
   name: string;
   /** Visible text, never what somebody typed. */
@@ -44,6 +46,7 @@ export interface RawSource {
   /** A file as the framework gave it. */
   file?: string;
   line?: number;
+  column?: number;
   component?: string;
   /** Stack frames, innermost first. */
   frames?: Frame[];

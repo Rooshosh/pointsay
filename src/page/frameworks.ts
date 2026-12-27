@@ -9,12 +9,26 @@ export function readSource(element: Element): RawSource | undefined {
   }
 }
 
-/** Astro writes the place into the page. */
+const ASTRO_FILE = 'data-astro-source-file';
+const ASTRO_PLACE = 'data-astro-source-loc';
+const removed = new WeakMap<Element, { [attribute: string]: string }>();
+
+/** Astro writes the place into the page, and its toolbar takes it out again. Call this before the page is there. */
+export function rememberAttributes(): void {
+  const observer = new MutationObserver(changes => {
+    for (const { target, attributeName, oldValue } of changes) {
+      if (!oldValue) continue;
+      const known = removed.get(target as Element) ?? {};
+      removed.set(target as Element, { [attributeName!]: oldValue, ...known });
+    }
+  });
+  observer.observe(document, { subtree: true, attributeFilter: [ASTRO_FILE, ASTRO_PLACE], attributeOldValue: true });
+}
+
 function fromAttributes(element: Element): RawSource | undefined {
-  const file = element.getAttribute('data-astro-source-file');
-  if (!file) return undefined;
-  const line = Number(element.getAttribute('data-astro-source-loc')?.split(':')[0]);
-  return { file, line: line || undefined };
+  const read = (name: string) => element.getAttribute(name) ?? removed.get(element)?.[name];
+  const file = read(ASTRO_FILE);
+  return file ? { file, line: Number(read(ASTRO_PLACE)?.split(':')[0]) || undefined } : undefined;
 }
 
 function fromSvelte(element: any): RawSource | undefined {
@@ -24,7 +38,8 @@ function fromSvelte(element: any): RawSource | undefined {
 }
 
 function fromVue(element: any): RawSource | undefined {
-  const component = element.__vueParentComponent?.type;
+  // What stands in a slot belongs to the component that wrote it, not to the one that shows it.
+  const component = (element.__vnode?.ctx ?? element.__vueParentComponent)?.type;
   return component?.__file && { file: component.__file, component: component.name ?? component.__name };
 }
 
@@ -34,7 +49,7 @@ function fromReact(element: any): RawSource | undefined {
   if (!fiber) return undefined;
   const component = componentName(fiber._debugOwner);
   const source = fiber._debugSource; // React 18 and before
-  if (source) return { file: source.fileName, line: source.lineNumber, component };
+  if (source) return { file: source.fileName, line: source.lineNumber, column: source.columnNumber, component };
   const frames = readStack(fiber._debugStack?.stack); // React 19
   return frames.length || component ? { frames, component } : undefined;
 }

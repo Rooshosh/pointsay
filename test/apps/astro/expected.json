@@ -1,0 +1,2 @@
+{ "url": "http://localhost:5311/", "hot": ["src/pages/index.astro", "Menu today", "Menu tonight"],
+  "sources": { "h1": "src/pages/index.astro:9", "button.add": "src/pages/index.astro:10", ".card h2": "src/components/Card.astro:5", ".card .price": "src/pages/index.astro:13" } }

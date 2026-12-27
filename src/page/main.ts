@@ -2,6 +2,7 @@
 import type { Review } from '../shared/types.js';
 import { api } from './api.js';
 import { h } from './dom.js';
+import { rememberAttributes } from './frameworks.js';
 import { Panel } from './panel.js';
 import { Pins } from './pins.js';
 import { PointerWatch } from './pointer.js';
@@ -343,6 +344,7 @@ function write(storage: Storage, key: string, value: string | undefined): void {
 const already = Symbol.for('pointsay');
 if (window === window.top && !(already in window)) {
   Object.defineProperty(window, already, { value: true });
+  rememberAttributes();
   const pointsay = new Pointsay();
   // After the framework has taken over the page: some complain about elements they do not know.
   const attach = () => setTimeout(() => pointsay.attach(), read(sessionStorage, RECORDING) ? 0 : 50);
