@@ -15,9 +15,8 @@ const [folder, part = 'held-out', name = 'chromium'] = process.argv.slice(2);
 const sets = JSON.parse(await readFile(new URL('reviews.json', import.meta.url), 'utf8'));
 const { page: file, reviews } = sets[part];
 const site = await servePage(new URL(`../pages/${file}`, import.meta.url));
-const browser = await playwright[name].launch();
 
-async function perform(pointsay, review) {
+async function perform(browser, pointsay, review) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: { no: 'nb-NO', de: 'de-DE' }[review.language] ?? 'en-US' });
   try {
     await giveMicrophone(context, join(folder, `${review.id}.wav`));
@@ -28,10 +27,14 @@ async function perform(pointsay, review) {
     for (const { selector } of review.points) boxes[selector] = await page.locator(selector).boundingBox();
     await page.keyboard.press('Alt+s');
     const began = await (await page.waitForFunction(() => window.microphoneBegan)).jsonValue();
-    for (const { time, x, y } of movement(review, boxes, 0)) {
-      const wait = began + time * 1000 - Date.now();
-      if (wait > 4) await new Promise(resolve => setTimeout(resolve, wait));
-      if (wait > -30) await page.mouse.move(x, y);
+    const samples = movement(review, boxes, 0);
+    for (let next = 0; next < samples.length; next++) {
+      const second = (Date.now() - began) / 1000;
+      // A browser that is slow to move catches up with where the hand is by now, and never leaves out where it stops.
+      while (samples[next + 1]?.time <= second) next++;
+      const { time, x, y } = samples[next];
+      if (time > second) await new Promise(resolve => setTimeout(resolve, (time - second) * 1000));
+      await page.mouse.move(x, y);
     }
     await new Promise(resolve => setTimeout(resolve, began + review.seconds * 1000 - Date.now()));
     const stopped = Date.now();
@@ -62,7 +65,10 @@ await Promise.all(
   Array.from({ length: AT_ONCE }, async () => {
     const pointsay = await servePointsay(site.url);
     await pointsay.prepare(() => {});
-    for (let review = queue.shift(); review; review = queue.shift()) results.push(await perform(pointsay, review));
+    // One each: Firefox slows down windows that lie behind others.
+    const browser = await playwright[name].launch();
+    for (let review = queue.shift(); review; review = queue.shift()) results.push(await perform(browser, pointsay, review));
+    await browser.close();
     await pointsay.close();
   }),
 );
@@ -71,6 +77,5 @@ const waits = results.map(({ waited }) => waited).sort((a, b) => a - b);
 console.log(`${part} in ${name}: ${report(result)}`);
 console.log(`From stop to panel: middle ${waits[waits.length >> 1]} ms, longest ${waits.at(-1)} ms, ${AT_ONCE} at once`);
 console.log(result.misses.join('\n'));
-await browser.close();
 site.close();
 process.exit();
