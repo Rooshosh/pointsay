@@ -1,6 +1,6 @@
 # Notes: what works, what does not, and the numbers
 
-State of 27 December 2026, version 0.1.0, not published. Everything here was measured on one Linux server (20 cores, no
+State of 28 December 2026, version 0.1.0, not published. Everything here was measured on one Linux server (20 cores, no
 graphics card, shared with other work) unless it says otherwise. Speech was synthetic throughout; nobody has used this
 with their own voice yet.
 
@@ -91,10 +91,32 @@ What went wrong with clicks, three in each browser and nearly the same ones. Rep
 
 - Small print below a field (`<small>` after an `<input>`) counted as part of the whole form. An inline element beside blocks
   now stands for itself.
-- A French review was taken for English. The marks were on the right elements, but the words were nonsense, so two of three
-  could not be matched. The language was settled on the first 2.5 s. Now the pieces of a recording vote until one language
-  is clearly ahead, what was taken for another is written down again, and the panel names the language and lets the
-  person choose another, which is remembered. `--language` was there before.
+- One French and one German review came out as nonsense, so the marks, all on the right elements, could not be matched to
+  their places. The fault is in the set: told that it is French, Whisper cannot follow that synthetic voice either. The
+  reviews stay in and count as misses.
+
+### The same set on the code of today
+
+Not held out any more: the small print was repaired because of the first run. One review at a time, two threads for Whisper.
+Circling is gone, so there are 94 things to find instead of 107.
+
+| | clicks found | rests found | exact word | within one word | wrong marks a minute | when nobody points |
+|---|---|---|---|---|---|---|
+| Chromium | 98.5 % of 65 | 6.9 % of 29 | 54.5 % | 86.4 % | 0.10 | 0 in 2 minutes |
+| Firefox | 95.4 % of 65 | 6.9 % of 29 | 54.7 % | 89.1 % | 0.31 | 0 in 2 minutes |
+| WebKit | 95.4 % of 65 | 6.9 % of 29 | 56.3 % | 92.2 % | 0.31 | 0 in 2 minutes |
+
+- Every click that was not found and every wrong mark is in those two reviews with the voices Whisper cannot follow. In the
+  other 37 every click was found and no mark was wrong. The browsers differ because the nonsense does.
+- Of the maybes 12 of 22 (Chromium), 12 of 18 (Firefox) and 12 of 19 (WebKit) were right.
+- The first Firefox run of these gave 96.9 %, 0 %, 38.1 % and 73.0 % and is not in the table: the simulated microphone
+  named a moment 0.6 s too early (see "A second recording starts late in Firefox" below). It was repaired and Firefox run again.
+
+**Is French heard as French?** Tried apart from the set with three clear French voices, two texts each: 6 of 6, also when
+the browser asks for English only. The old rule, the first 2.5 s alone, took one of them for Portuguese. The Spanish and
+Swedish reviews are recognised as such. Of the three Norwegian reviews one, with a voice that Whisper hardly understands,
+was written down as something like Swedish in Chromium and Firefox. The marks were right, the words were not. The person can
+choose the language in the panel.
 
 On the tuning part, ten performances of each review (`replay.mjs`), before circling went: every one of 320 clicks, 0.06
 wrong marks a minute.
@@ -140,9 +162,10 @@ Synthesis is not repeatable to the millisecond, so `make.py` also writes new ans
   card here.
 - Sound and pointer agree within about 20 ms in all three browsers.
 - At a page load 15 to 37 ms of sound are lost in Chromium with its simulated microphone. A real one may take longer.
-  Firefox and WebKit did not let sound start again on the new page before somebody touched it, so there everything said
-  until the next click or key is lost; the page asks for that click at once in Firefox and after 1.5 s in WebKit. By their
-  own rules both are easier on pages that use a real microphone. That could not be tried here.
+  Firefox loses 0.1 to 0.25 s with its own simulated microphone, if it may start sound by itself. By default it did not,
+  and neither did WebKit: everything said on the new page until the next click or key is lost then. The page asks for that
+  click, at once in Firefox and after 1.5 s in WebKit. By their own rules both are easier on pages that use a real
+  microphone. That could not be tried here.
 
 ## Frameworks
 
@@ -158,7 +181,7 @@ Small real apps, each run behind the proxy: right file and line for four element
 | Svelte 5, Vite 8 | yes | yes | no | yes |
 | Astro 5 and 7 | yes | yes | no | yes (Astro loads the page again) |
 
-These runs were also made before that change. All in Chromium. React 19 and Next.js also in Firefox, fully, and in WebKit, where Next.js gives only the component:
+Run again on 28 December, one at a time, on the code of 13377d1: 54 of 54 checks right. All in Chromium. React 19 and Next.js also in Firefox, fully, and in WebKit the day before, where Next.js gives only the component:
 Safari leaves the place out of its stacks for server components and for the outermost element of a component.
 
 Production builds have no traces, so there only the element is known. Not tried: Nuxt, SvelteKit, Remix, Angular (no
@@ -166,12 +189,12 @@ source), Solid (no source), monorepos.
 
 ## Weak or missing
 
-- **Open: words just before a page load can be lost in Firefox** (3 of 19 CI runs, always when the computer was busy).
-  Changed on reading the code: sound that piles up in a busy page was sent in pieces too large to outlive the page (at
-  48 kHz a second is 96 kB, and a browser lets 64 kB out). Now it goes at 16 kHz, 32 kB a second, in pieces of half a
-  second that are all meant to outlive the page, gestures first, and the language is no longer asked in the middle of the
-  first sentence. A test keeps the page busy for a second and a half and then leaves it. Chromium and WebKit pass it.
-  **Firefox does not**: twice in three runs it kept only about the first half second of what had piled up. Why is not known.
+- **A second recording starts late in Firefox**: 1 to 2 s when another one ended shortly before, with the silent sound card
+  used here. pointsay shows that it is ready only when sound runs, so nothing is lost by those who wait for that.
+- Tests that failed now and then in Firefox and looked like words lost before a page load came from this too: the simulated
+  microphone gave up waiting after 1 s and said that it had begun. Now it says so when it has, and the tests passed three
+  times out of three on GitHub's machines, where they had failed. That proves the cause of the last failures, not of each
+  earlier one.
 - The same lateness once cut off the end of a review in Firefox without any page load. pointsay waited a fixed 0.18 s for
   the last word after stop; now it waits until the sound has come as far as the moment of the press, at most a second.
 
