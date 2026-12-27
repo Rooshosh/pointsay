@@ -1,0 +1,55 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [20, 24]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run test:unit
+      # Installed from the packed file, as people will get it.
+      - run: npm pack
+      - run: npm install --global ./pointsay-0.1.0.tgz
+      - run: pointsay --version
+
+  browsers:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      POINTSAY_MODELS: ${{ github.workspace }}/.models
+      BROWSERS: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - uses: actions/cache@v4
+        with:
+          path: .models
+          key: models-${{ hashFiles('src/speech/models.ts') }}
+      # Firefox needs a sound card, and the runner has none.
+      - run: sudo apt-get install -y --no-install-recommends pulseaudio
+      - run: npx tsc && node scripts/build.mjs --tests
+      # The sound plays in real time, so one test at a time on a small machine.
+      - run: test/tools/speakers.sh node --test --test-concurrency=1 test/browser/
+      - run: node test/quality/replay.mjs held-out
+        if: matrix.browser == 'chromium'

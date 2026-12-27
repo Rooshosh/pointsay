@@ -4,3 +4,5 @@ dist/
 .DS_Store
 /work/
 .test-build/
+/.models/
+*.tgz

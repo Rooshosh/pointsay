@@ -63,11 +63,12 @@ export class Speech {
         if (message.failed) return reject(new Error(message.failed));
         const job = this.waiting.get(message.id);
         this.waiting.delete(message.id);
+        if (!this.waiting.size) worker.unref();
         if (message.error) job?.reject(new Error(message.error));
         else job?.resolve(message.result);
       });
-      worker.unref(); // it must not keep the program alive
     });
+    worker.unref(); // idle, it must not keep the program alive
     this.state = { state: 'ready' };
   }
 
@@ -83,6 +84,7 @@ export class Speech {
     const id = ++this.lastId;
     return new Promise((resolve, reject) => {
       this.waiting.set(id, { resolve, reject });
+      this.worker!.ref();
       this.worker!.postMessage({ id, ...job });
     });
   }

@@ -121,7 +121,6 @@ export class Panel {
     const word = h('span', { class: 'word', role: 'button', tabindex: index === this.firstWord() ? 0 : -1, title: 'Click to correct' }, text);
     word.addEventListener('click', () => this.edit(word, index));
     word.addEventListener('keydown', event => {
-      if (word.isContentEditable) return;
       if (event.key === 'Enter') {
         event.preventDefault();
         this.edit(word, index);
@@ -139,26 +138,27 @@ export class Panel {
   }
 
   private edit(word: HTMLElement, index: number): void {
-    if (word.isContentEditable) return;
     const before = word.textContent!;
-    word.setAttribute('contenteditable', 'true');
-    word.focus();
-    getSelection()?.selectAllChildren(word);
-    const done = (keep: boolean) => {
-      word.removeEventListener('blur', save);
-      const text = word.textContent!.replace(/\s+/g, ' ').trim();
-      if (keep && text !== before) {
-        this.change(this.tokens.flatMap((token, i) => (i !== index ? [token] : text ? [{ word: text }] : [])));
-      } else {
-        word.textContent = before;
-        word.removeAttribute('contenteditable');
-      }
+    const field = h('input', { class: 'field', 'aria-label': `Correct “${before}”`, spellcheck: 'false' });
+    const fit = () => (field.style.width = `${Math.max(2, field.value.length + 1)}ch`);
+    field.value = before;
+    fit();
+    word.replaceWith(field);
+    field.focus();
+    field.select();
+
+    let finished = false;
+    const finish = (keep: boolean) => {
+      if (finished) return;
+      finished = true;
+      const text = field.value.replace(/\s+/g, ' ').trim();
+      if (!keep || text === before) return field.replaceWith(word);
+      this.change(this.tokens.flatMap((token, i) => (i !== index ? [token] : text ? [{ word: text }] : [])));
     };
-    const save = () => done(true);
-    word.addEventListener('blur', save);
-    word.addEventListener('keydown', event => {
-      if (event.key === 'Enter') event.preventDefault();
-      if (event.key === 'Enter' || event.key === 'Escape') done(event.key === 'Enter');
+    field.addEventListener('input', fit);
+    field.addEventListener('blur', () => finish(true));
+    field.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === 'Escape') finish(event.key === 'Enter');
     });
   }
 

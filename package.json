@@ -1,10 +1,25 @@
 {
   "name": "pointsay",
   "version": "0.1.0",
-  "description": "Talk about your web page while you point at it. Your coding agent gets the words with the exact element behind every \"this\".",
+  "description": "Talk about your web page while you point at it. Your coding agent gets the words, with the exact element and source file behind every \"this\".",
   "type": "module",
-  "license": "MIT",
-  "author": "Henrik Reusch",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "pointsay": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "tsc && node scripts/build.mjs",
+    "test": "tsc && node scripts/build.mjs --tests && node --test test/unit/ && node --test --test-concurrency=2 test/browser/",
+    "test:unit": "tsc && node scripts/build.mjs --tests && node --test test/unit/",
+    "prepack": "tsc && node scripts/build.mjs"
+  },
   "devDependencies": {
     "@huggingface/transformers": "4.3.2",
     "@types/node": "^20.0.0",
@@ -15,5 +30,26 @@
   "overrides": {
     "onnxruntime-node": "npm:empty-npm-package@1.0.0",
     "sharp": "npm:empty-npm-package@1.0.0"
-  }
+  },
+  "license": "MIT",
+  "author": "Henrik Reusch",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rooshosh/pointsay.git"
+  },
+  "keywords": [
+    "voice",
+    "feedback",
+    "design-review",
+    "speech-to-text",
+    "whisper",
+    "dev-server",
+    "proxy",
+    "mcp",
+    "mcp-server",
+    "coding-agent",
+    "claude-code",
+    "codex",
+    "cursor"
+  ]
 }

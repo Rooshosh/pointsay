@@ -71,7 +71,7 @@ kbd { font: 600 11px/1 var(--sans); background: var(--ink-3); border-radius: 4px
 .said { font: 20px/1.6 var(--serif); letter-spacing: -.003em; padding-bottom: 16px; overflow-wrap: anywhere }
 .word { border-radius: 4px; padding: 1px 0; cursor: text; outline-offset: 1px }
 .word:hover { background: var(--ink-3) }
-.word[contenteditable] { background: var(--paper); color: var(--ink); padding: 1px 4px; outline: none; user-select: text; -webkit-user-select: text }
+.field { all: unset; background: var(--paper); color: var(--ink); border-radius: 4px; padding: 0 5px; max-width: 100%; box-sizing: content-box }
 
 .pin {
   display: inline-grid; place-items: center; min-width: 21px; height: 21px; padding: 0 4px; background: var(--yellow); color: var(--ink);
