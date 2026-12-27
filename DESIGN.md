@@ -16,7 +16,8 @@ We never copy code, text or design from the first two.
 ## What a person does
 
 1. Runs the command. The page opens as usual, with one small round button in a corner.
-2. Presses the button (or Alt+S), talks and points. No clicking needed. The page still works: links open, menus fold out,
+2. Presses the button (or Alt+S), talks, and clicks what they mean. A click then only marks, and shows at once that it did.
+   A double-click still opens links and presses buttons, so the page still works,
    and the recording carries on over page loads within the site.
 3. Presses again. A few seconds later a panel shows the text with numbered marks, and the same numbers sit on the page.
    A wrong word can be corrected and a wrong mark removed.
@@ -41,14 +42,25 @@ Markdown with everything in it, and the same as JSON. Short: an agent pays for e
 Proven on 27 December 2026: Whisper base with word times (`onnx-community/whisper-base_timestamped`, q8, 80 MB) puts words
 0.1 to 0.25 s after their true start, in English and in Norwegian (synthetic speech). Numbers: docs/NOTES.md.
 
-- No word lists. "This" is another word in every language, so marks come from the pointer: each place where it rests while
-  somebody is talking (a fifth of a second or more), each click and each text selection. The mark goes before the word
-  that starts nearest the moment the pointer settled. A sweep across the page gives no marks. Circling or underlining one
-  small thing is resting on it.
-- Time alone finds the exact word in 40 % of cases, because people do not arrive on the syllable. But whatever somebody
-  says while pointing comes back at one mark after the other, so a word that is near several marks and hardly anywhere else
-  draws them: 63 %. The review teaches the word by itself, in any language.
-- Resting on the empty page, or on something that fills most of it, is resting on nothing.
+- **Resting the pointer says next to nothing.** Measured on one person, about four hours of talk about pages, not told to
+  point: the pointer comes to rest 29 times a minute for over 0.2 s, 11.6 times for over 0.5 s and 5.1 times for over 1 s
+  (quartiles 0.28, 0.43, 0.84 s; one in ten over 2.1 s). Words like "this" and "here" come 8.6 times a minute, nearly half
+  of them while the pointer has been still for over 3 s, and a rest is followed by one only 1.3 times as often as chance.
+  Making every rest a mark, as first planned, gave 18 marks a minute on that movement.
+- So there are two strengths. **Sure** is what is done on purpose: a click, a selection, circling or going over one thing
+  again and again. It always becomes a numbered mark. **Maybe** is a rest of 0.7 s or more after a way of 300 pixels or
+  more. It becomes a mark only at a word that this person also says at their clicks. The best of the others go to the agent
+  in one line that calls them uncertain; the person does not see them. An agent can tell from the words (docs/NOTES.md).
+- **A click marks and does not reach the page.** Nobody should lose the page by pointing at a link. The second click of a
+  double-click goes through untouched. A double-click and not a key, because it needs no explanation twice, no second hand,
+  and Alt, Ctrl and Shift with a click already mean something in every browser and in some window systems. The pointer
+  becomes the speech bubble while somebody talks, and the text beside the button says "Talk. Click what you mean".
+- No word lists. "This" is another word in every language. The mark goes before the word that starts nearest the moment of
+  pointing. Time alone finds the exact word in some 40 % of cases. But whatever somebody says while pointing comes back at
+  one mark after the other, so a word that is near several marks and hardly anywhere else draws them: some 60 %.
+- All numbers for this are in `TUNING` in `src/shared/marks.ts`; what a rest and a circle are is at the top of
+  `src/shared/rests.ts`.
+- The empty page, and what fills most of it, is nothing one can point at.
 - The element is the one a person would mean: from the pointer up to the nearest thing with a meaning of its own (button,
   link, picture, heading, field, badge, a card), not the innermost span. An icon in a button is the button, a picture in a
   linked card is the picture.
@@ -80,7 +92,8 @@ Proven on 27 December 2026: Whisper base with word times (`onnx-community/whispe
 - transformers.js takes English for granted, so the language comes from asking the model for its first token, with some
   weight on the languages that the browser asks for.
 - `src/mcp`: `pointsay mcp`: `wait_for_review` (waits, returns the next one) and `last_review`. Both MCP eras, as in
-  shortwire. It finds the running server and its key in `~/.pointsay`. When an agent waits, the panel sends the review
+  shortwire. It finds the running server and its key in `~/.pointsay`; of several the newest, and starting
+  the command twice for one page only points to the first. When an agent waits, the panel sends the review
   after 6 s unless the person touches it. A wait is 50 s by default, since many clients give up after a minute.
 - `skills/pointsay/SKILL.md`: when to ask for a spoken review, how to read one.
 

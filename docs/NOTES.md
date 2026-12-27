@@ -15,7 +15,7 @@ From the packed file, in an empty folder:
 The terminal says:
 
       ● http://localhost:4747/  your page at http://localhost:3000, with a button to talk
-        Press it or Alt+S, talk, and point at what you mean. Nothing you say leaves this computer.
+        Press it or Alt+S, talk, and click what you mean. Nothing you say leaves this computer.
 
         Fetching the speech model, only this once: 80 of 80 MB. Done.
 
@@ -32,51 +32,88 @@ usual ports. For an agent:
 
 ## Quality
 
-`test/quality` has 28 spoken reviews with known answers: 23 English, 3 Norwegian, 2 German. 23 voices, 7 of them of people
-whose first language is not English, speeds from 0.85 to 1.3, five reviews with noise (12 to 18 dB). Phrases were
-synthesised one by one, so the moment of each "this" is known. 14 reviews on one page are for tuning, 14 on another page
-are held out, with other voices except the one Norwegian and the one German.
+### How people move the pointer
 
-The number to quote, held out, in a real browser with a simulated microphone and pointer, 42 things pointed at:
+One person, about four hours of talk about pages, not told to point. The recordings are private; these are the totals.
 
-| | right element | also at the exact word | within one word | marks too many |
-|---|---|---|---|---|
-| Chromium | 97.6 % | 76.2 % | 95.2 % | 3 |
-| Firefox | 97.6 % | 78.6 % | 92.9 % | 3 |
-| WebKit | 97.6 % | 81.0 % | 95.2 % | 3 |
+- The pointer comes to rest (within 14 px) 29 times a minute for over 0.2 s, 11.6 times for over 0.5 s, 5.1 times for over
+  1 s. Rests while talking last 0.28, 0.43 and 0.84 s (quartiles), one in ten over 2.1 s.
+- Words like "this" and "here" come 8.6 times a minute, 48 % of them while the pointer has been still for over 3 s. A rest
+  is followed by such a word 1.3 times as often as chance.
+- With every rest a mark, as pointsay first had it, this movement gave 18 marks a minute.
 
-The Firefox and WebKit rows are from before the last change to how sound is sent (numbered pieces); Chromium was repeated
-after it: 97.6 %, 78.6 %, 95.2 %, 3 too many.
+So a rest is hardly ever a mark now, and a click always is (DESIGN.md). What the rules of today make of that movement has
+not been measured yet: `node test/quality/own.mjs FILE` prints it, as totals only.
 
-**It is not a clean number.** The very first held-out run gave 92.9 %, 71.4 %, 88.1 % and 19 marks too many. It showed
-three faults in choosing elements (empty background counted as a thing, badges and text in spans did not), which were then
-fixed. The placing of marks was tuned on the tuning part only. A new held-out part would settle it.
+### The set
 
-The same movements with small changes, ten performances of each review (`replay.mjs`, takes a second):
+`test/quality` has spoken reviews with known answers. Phrases are synthesised one by one, so the moment of each "this" is
+known. Between things to point at, and in reviews where nobody points at all, the hand wanders and rests as measured above
+(30 rests a minute over 0.2 s, 13.7 over 0.5 s, 6.2 over 1 s: slightly more than the real person). Where it goes and how
+far is a guess, and so is how people point: most click or stop 50 to 500 ms before the word, some with it, a few after it.
 
-| | right element | exact word | within one word | too many |
-|---|---|---|---|---|
-| tuning, 430 | 98.8 % | 63.7 % | 84.7 % | 6.0 % |
-| held out, 420 | 97.6 % | 68.6 % | 89.8 % | 5.7 % |
+- **Tuning**: 19 reviews, 49 things, one page. All constants were set on this part.
+- **Held out, first set**: 14 reviews, 42 things. Used up: it was run before, and faults it showed were repaired.
+- **Held out, second set**: 39 reviews, 107 things, two pages made by others (a Bootstrap and a Tailwind template), 30
+  other voices, 5 reviews without any "this", 5 in which nobody points, six languages. Reviews and answers were
+  committed (47e285f) before pointsay heard them, and the code was frozen for the run (tag `held-out-2`).
 
-**What this rests on.** How people move while they talk is an assumption (`make.py`, `movement.mjs`): most arrive 50 to
-500 ms before the word, some with it, a few up to half a second later; 30 % wiggle or underline; some wander off. Nobody
-has measured this for talk about web pages. Real recordings will differ, and the reviews were written by the same author as
-the code. 42 things is also few: one more or less is 2.4 %.
+### The number to quote
 
-Words: 6.5 % wrong in the tuning part, 6.7 % held out, most of them in Norwegian, with strong accents or in noise.
+Second held-out set, first and only run of each browser, real browser, simulated microphone and pointer:
 
-What helped the exact word most, from 40 % to 63 % on the tuning part: whatever a person says while pointing comes back at
-one mark after the other, so a word that is near several marks and nowhere else draws them. No word list, any language. It
-does nothing for a review with one mark.
+| | clicks found | circling found | rests found | exact word | within one word | wrong marks a minute | when nobody points |
+|---|---|---|---|---|---|---|---|
+| Chromium | 95.4 % of 65 | 92.3 % of 13 | 10.3 % of 29 | 54.5 % | 89.6 % | 0.31 | 0 in 2 minutes |
+| Firefox | 95.4 % of 65 | 84.6 % of 13 | 10.3 % of 29 | 52.6 % | 88.2 % | 0.31 | 0 in 2 minutes |
+| WebKit | to do | | | | | | |
+
+"Found" means a mark on the right element within four words of the right place. The words are of the marks found.
+The WebKit run was stopped from outside after 28 of 39 reviews, because the computer was needed for something else. That is
+not a result. It is to be repeated from the start on the same code.
+
+The rests are few on purpose: most people who only rest are not marked but passed on to the agent as uncertain. Of 20 such
+hints in Chromium 12 were right, of 17 in Firefox 11.
+
+What went wrong with clicks, the same three in both browsers. Not repaired yet, so that WebKit runs on the same code:
+
+- Small print below a field (`<small>` after an `<input>`) counted as part of the whole form.
+- A French review was taken for English. The marks were on the right elements, but the words were nonsense, so two of three
+  could not be matched.
+
+On the tuning part, ten performances of each review (`replay.mjs`): every one of 320 clicks, 0.06 wrong marks a minute.
+
+### Do the uncertain hints help an agent?
+
+- Two whole runs with Claude Code (Sonnet) in a small React project, with the skill and over MCP. In the first it changed
+  the headline and the button that were meant, asked for the new price of the bread that was meant, and ignored the one
+  hint, which was noise. In the second nobody had clicked and one hint of four was there: it asked for a review with
+  clicks and changed nothing.
+- 34 hints from 26 tuning reviews in one question, with the skill's text: it used all 21 that were right and ignored all 13
+  that were not. Few hints, synthetic idle movement and one model, but no sign that they mislead.
+- What confused the agent: with an older pointsay still running for the same page, it waited at that one. Now a second
+  start points to the first, and the newest counts. It also told people to point, so the texts now say to click.
+
+### Which model
+
+| | words wrong, tuning (826) | words wrong, first held-out set (313) | work for 1 s of speech |
+|---|---|---|---|
+| base, 80 MB | 4.4 % | 6.7 % | 0.39 to 0.44 s |
+| small, 252 MB | 1.8 % | 6.1 % | 1.15 to 1.34 s |
+
+One review at a time with 4 threads, on a server that was busy with other things, so the speeds are rough. **Base stays the
+default**: small is slower than speech here and three times the download, so on an ordinary laptop the text would come ever
+later while somebody talks. That laptop itself was not measured. On a fast computer `--model small` is worth it.
 
 To measure again:
 
-    python -m venv venv && venv/bin/pip install piper-tts        # and the voices named in make.py
-    venv/bin/python test/quality/make.py VOICES SOUNDS
-    node test/quality/hear.mjs SOUNDS                            # speech recognition, two minutes
-    node test/quality/replay.mjs held-out                        # placing marks, a second
-    node test/quality/browser.mjs SOUNDS held-out firefox        # everything, a minute
+    python -m venv venv && venv/bin/pip install piper-tts
+    venv/bin/python test/quality/make.py VOICES SOUNDS tuning    # fetches each voice, one at a time
+    node test/quality/hear.mjs SOUNDS tuning                     # speech recognition
+    node test/quality/replay.mjs tuning                          # placing marks, a second
+    node test/quality/browser.mjs SOUNDS held-out-2 firefox      # everything, some minutes
+
+Synthesis is not repeatable to the millisecond, so `make.py` also writes new answers for the part it makes.
 
 ## Speed
 
@@ -116,14 +153,22 @@ source), Solid (no source), monorepos.
 - **Real people, real microphones, real Safari: untested.** WebKit here is Playwright's on Linux. Safari may ask for
   the microphone on each page.
 - Permission prompts, Bluetooth headsets (which can be late by 100 ms and more) and noisy rooms: untested.
-- Windows and macOS: unit tests and the installed command run in CI, a whole review does not.
+- Windows: unit tests and the installed command run in CI, a whole review does not.
+- macOS 27 on an M4, by hand: the packed file installed, one review of 31 s with three things in Playwright's WebKit and
+  Chromium, all three right, the panel 1.3 s after stop. The first try in WebKit put every mark at the end, because its
+  scripted events count time from 2001; event times that cannot be true are no longer believed. Whether real Safari has
+  such events is not known.
 - A modal `<dialog>` covers the button and the panel. Alt+S still works, and pointing in the dialog does too.
 - Things inside an `<iframe>` are seen as the iframe.
 - One recording at a time. A second tab that starts one ends the first.
 - A sign-in that sends the browser back to the dev server's own address leaves pointsay behind; go back to its address.
 - A policy in a `<meta>` tag is not changed, only those in headers.
-- Drifting to rest on something while talking about something else makes a mark. It can be removed in the panel.
-- With `--model small` (252 MB) nothing was measured, nor with tiny.
-- The test that nothing leaves the computer watches the page's requests, not those of the server process. In the code, the
-  server asks only the dev server and, for the model, Hugging Face.
+- Somebody who never clicks gets hardly any marks. The panel says what to do.
+- Whether going over a line again and again while reading is taken for circling was not tried on a real person.
+- A click is kept from the page while somebody talks, but only a press with a mouse, pen or finger. A page that acts on
+  `touchstart` still gets that.
+- The button covers what is in its corner of the page. It can be dragged to the other side.
+- Nothing leaves the computer: one test watches the page's requests. Another refuses and notes every connection of the
+  server, its speech worker and `pointsay mcp`, during a whole review with a page that names hostile addresses: only the
+  dev server and the place of the model were asked. Watched once from outside too (`strace`): only 127.0.0.1.
 - Reviews are kept in memory only and end with the command.
