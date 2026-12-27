@@ -140,7 +140,8 @@ export class Panel {
   private edit(word: HTMLElement, index: number): void {
     const before = word.textContent!;
     const field = h('input', { class: 'field', 'aria-label': `Correct “${before}”`, spellcheck: 'false' });
-    const fit = () => (field.style.width = `${Math.max(2, field.value.length + 1)}ch`);
+    // Browsers that know field-sizing do this better by themselves.
+    const fit = () => CSS.supports('field-sizing', 'content') || (field.style.width = `${Math.max(2, field.value.length + 1)}ch`);
     field.value = before;
     fit();
     word.replaceWith(field);

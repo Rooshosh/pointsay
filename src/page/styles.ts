@@ -71,7 +71,7 @@ kbd { font: 600 11px/1 var(--sans); background: var(--ink-3); border-radius: 4px
 .said { font: 20px/1.6 var(--serif); letter-spacing: -.003em; padding-bottom: 16px; overflow-wrap: anywhere }
 .word { border-radius: 4px; padding: 1px 0; cursor: text; outline-offset: 1px }
 .word:hover { background: var(--ink-3) }
-.field { all: unset; background: var(--paper); color: var(--ink); border-radius: 4px; padding: 0 5px; max-width: 100%; box-sizing: content-box }
+.field { all: unset; background: var(--paper); color: var(--ink); border-radius: 4px; padding: 0 5px; max-width: 100%; box-sizing: content-box; field-sizing: content }
 
 .pin {
   display: inline-grid; place-items: center; min-width: 21px; height: 21px; padding: 0 4px; background: var(--yellow); color: var(--ink);
@@ -82,7 +82,8 @@ kbd { font: 600 11px/1 var(--sans); background: var(--ink-3); border-radius: 4px
 
 .things { list-style: none; padding: 0; border-top: 1px solid var(--ink-3) }
 .thing { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; padding: 10px 8px; margin: 0 -8px; border-radius: 10px }
-.thing + .thing { border-top: 1px solid var(--ink-2) }
+.thing { position: relative }
+.thing + .thing::before { content: ""; position: absolute; top: 0; left: 8px; right: 8px; height: 1px; background: var(--ink-2) }
 .thing.lit { background: var(--ink-2) }
 .thing .pin { margin-top: 1px }
 .thing .what { min-width: 0 }
