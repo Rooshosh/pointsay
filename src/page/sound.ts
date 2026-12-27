@@ -3,6 +3,13 @@ import { url } from './api.js';
 import { RATE, Resampler } from '../speech/resample.js';
 import { now } from './clock.js';
 
+/**
+ * How long to wait until sound runs, in milliseconds. Firefox can need 1.6 s when there was sound on another page just
+ * before. Without a press some browsers never start, and do not say so.
+ */
+const AFTER_PRESS = 8000;
+const UNASKED = 1500;
+
 export class SoundSource {
   /** The best estimate so far of when the first sample was heard. */
   began = Infinity;
@@ -31,7 +38,7 @@ export class SoundSource {
     // The press counts for what is made at once, not for what is made after the question about the microphone.
     const context = new AudioContext();
     void context.resume();
-    return SoundSource.connect(context);
+    return SoundSource.connect(context, AFTER_PRESS);
   }
 
   /** After a page load there was no press. Browsers then allow sound to a page whose microphone is open already. */
@@ -39,14 +46,15 @@ export class SoundSource {
     const stream = await openMicrophone();
     // Only Firefox can tell beforehand. The others are given a moment to try.
     const { getAutoplayPolicy } = navigator as { getAutoplayPolicy?(type: string): string };
-    if (getAutoplayPolicy?.call(navigator, 'audiocontext') === 'disallowed') {
+    const policy = getAutoplayPolicy?.call(navigator, 'audiocontext');
+    if (policy === 'disallowed') {
       stream.getTracks().forEach(track => track.stop());
       throw new Error('No sound without a press');
     }
-    return SoundSource.connect(new AudioContext(), stream);
+    return SoundSource.connect(new AudioContext(), policy ? AFTER_PRESS : UNASKED, stream);
   }
 
-  private static async connect(context: AudioContext, opened?: MediaStream): Promise<SoundSource> {
+  private static async connect(context: AudioContext, patience: number, opened?: MediaStream): Promise<SoundSource> {
     let stream = opened;
     try {
       [stream] = await Promise.all([opened ?? openMicrophone(), context.audioWorklet.addModule(url('microphone.js'))]);
@@ -55,7 +63,7 @@ export class SoundSource {
       node.port.onmessage = ({ data }) => source.receive(data.samples, data.level);
       // It is silent, but without a way out some browsers do not run it.
       context.createMediaStreamSource(stream).connect(node).connect(context.destination);
-      await Promise.race([context.resume(), new Promise((_, reject) => setTimeout(() => reject(new Error('No sound without a press')), 1500))]);
+      await Promise.race([context.resume(), new Promise((_, reject) => setTimeout(() => reject(new Error('The browser did not start the sound. Try again')), patience))]);
       return source;
     } catch (error) {
       stream?.getTracks().forEach(track => track.stop());

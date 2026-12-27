@@ -83,6 +83,7 @@ export function readReview(page) {
 
 /** Waits for a moment of the sound that the microphone plays. */
 export async function until(page, second) {
+  await page.waitForFunction(() => sessionStorage.microphoneBegan);
   const began = await page.evaluate(() => Number(sessionStorage.microphoneBegan));
   await page.waitForTimeout(Math.max(0, began + second * 1000 - Date.now()));
 }

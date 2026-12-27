@@ -54,9 +54,7 @@ inBrowsers(stage => {
     await page.context().close();
   });
 
-  // Open: Firefox loses more than a second here and nobody knows why yet. It runs there all the same, and is reported.
-  const open = stage.name === 'firefox' && 'more than a second is still lost';
-  test('what is said while the page is too busy to send it is not lost when the page is left', { todo: open }, async () => {
+  test('what is said while the page is too busy to send it is not lost when the page is left', async () => {
     const page = await stage.open({ sound: SOUND });
     await begin(page);
     await until(page, 2.9);

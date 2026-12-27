@@ -17,13 +17,19 @@ export async function giveMicrophone(context, file) {
         const source = audio.createBufferSource();
         source.buffer = await audio.decodeAudioData(bytes.buffer);
         source.connect(destination);
-        // The sound must begin when it says it does, so wait until time runs in there. Without a press it never may.
-        await Promise.race([audio.resume(), new Promise(resolve => setTimeout(resolve, 1000))]);
-        const now = performance.timeOrigin + performance.now();
-        const began = Number(sessionStorage.microphoneBegan ??= now + 100);
-        window.microphoneBegan = began;
-        const late = (now - began) / 1000;
-        source.start(late < 0 ? audio.currentTime - late : 0, Math.max(0, late));
+        // Time may begin to run much later than asked: Firefox needs 1.6 s when another page had sound before, and without
+        // a press it never does. The sound begins only then, and says so only then.
+        const start = () => {
+          if (audio.state === 'closed') return;
+          if (!audio.currentTime) return void setTimeout(start, 10);
+          const now = performance.timeOrigin + performance.now();
+          const began = Number(sessionStorage.microphoneBegan ??= now + 100);
+          window.microphoneBegan = began;
+          const late = (now - began) / 1000;
+          source.start(late < 0 ? audio.currentTime - late : 0, Math.max(0, late));
+        };
+        void audio.resume();
+        start();
       }
       return destination.stream;
     };
