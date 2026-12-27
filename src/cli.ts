@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 import { announce, findRunning, type Running } from './server/registry.js';
 import { PointsayServer } from './server/server.js';
 import { findDevServer } from './server/find.js';
+import { LANGUAGES } from './shared/languages.js';
 import { MODELS, type ModelName } from './speech/models.js';
 import { version } from './version.js';
 
@@ -46,6 +47,8 @@ async function main(): Promise<void> {
     return serveMcp();
   }
   if (!(values.model! in MODELS)) throw new Error(`--model is one of ${Object.keys(MODELS).join(', ')}`);
+
+  if (values.language && !LANGUAGES.includes(values.language)) throw new Error(`--language is one of ${LANGUAGES.join(', ')}`);
 
   const target = positionals[0] ? readTarget(positionals[0]) : await findDevServer();
   if (!target) throw new Error('No dev server found on this computer. Say where your page is: npx pointsay http://localhost:3000');

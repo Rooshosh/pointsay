@@ -47,8 +47,8 @@ Proven on 27 December 2026: Whisper base with word times (`onnx-community/whispe
   (quartiles 0.28, 0.43, 0.84 s; one in ten over 2.1 s). Words like "this" and "here" come 8.6 times a minute, nearly half
   of them while the pointer has been still for over 3 s, and a rest is followed by one only 1.3 times as often as chance.
   Making every rest a mark, as first planned, gave 18 marks a minute on that movement.
-- So there are two strengths. **Sure** is what is done on purpose: a click, a selection, circling or going over one thing
-  again and again. It always becomes a numbered mark. **Maybe** is a rest of 0.7 s or more after a way of 300 pixels or
+- So there are two strengths. **Sure** is what is done on purpose: a click, a selection, or going over one small thing
+  again and again (four times the space and four turns within 2.5 s, since an idle hand goes back and forth too). It always becomes a numbered mark. **Maybe** is a rest of 0.7 s or more after a way of 300 pixels or
   more. It becomes a mark only at a word that this person also says at their clicks. The best of the others go to the agent
   in one line that calls them uncertain; the person does not see them. An agent can tell from the words (docs/NOTES.md).
 - **A click marks and does not reach the page.** Nobody should lose the page by pointing at a link. The second click of a
@@ -90,7 +90,8 @@ Proven on 27 December 2026: Whisper base with word times (`onnx-community/whispe
   The model is pinned to one revision with checksums and kept in `~/.cache/pointsay`. It is fetched when the command starts;
   terminal and page show size and progress.
 - transformers.js takes English for granted, so the language comes from asking the model for its first token, with some
-  weight on the languages that the browser asks for.
+  weight on the languages that the browser asks for. The pieces of a recording vote until one is clearly ahead, and what
+  was taken for another is written down again. The person can choose one in the panel, which is remembered.
 - `src/mcp`: `pointsay mcp`: `wait_for_review` (waits, returns the next one) and `last_review`. Both MCP eras, as in
   shortwire. It finds the running server and its key in `~/.pointsay`; of several the newest, and starting
   the command twice for one page only points to the first. When an agent waits, the panel sends the review

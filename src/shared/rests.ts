@@ -10,8 +10,25 @@ export const SHORTEST_REST = 120;
 /** How far back to look for where the pointer came from, in milliseconds. */
 const CAME_FROM = 900;
 
-/** Circling, wiggling and underlining: a long way within a small space, several times over, in a short time. */
-const CIRCLE = { within: 2500, way: 80, times: 2.5, space: 14, step: 3 };
+/**
+ * Circling, wiggling and underlining: over the same small ground again and again, in a short time.
+ *
+ * Strict, because an idle hand goes back and forth too. On one person who was not told to point, two and a half times
+ * over the same ground gave 0.9 circles a minute, three times 0.6, four times 0.25, and with four turns as well 0.2.
+ * Whoever is not noticed can still click.
+ */
+const CIRCLE = {
+  within: 2500,
+  /** Pixels: the way, the space it has to go beyond, and what counts as a step at all. */
+  way: 80,
+  space: 14,
+  step: 3,
+  /** How often the way is longer than the space. */
+  times: 4,
+  turns: 4,
+  /** A turn takes back this share of the longer side of the space. */
+  turn: 0.4,
+};
 
 export interface Rest<T> {
   kind: 'rest' | 'circle';
@@ -91,13 +108,38 @@ export class RestFinder<T> {
     let way = 0;
     for (let i = 1; i < strokes.length; i++) way += distance(strokes[i - 1], strokes[i]);
     if (way < CIRCLE.way) return;
-    const xs = strokes.map(({ x }) => x);
-    const ys = strokes.map(({ y }) => y);
-    const space = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+    const [xs, ys] = [strokes.map(({ x }) => x), strokes.map(({ y }) => y)];
+    const [width, height] = [extent(xs), extent(ys)];
+    const space = Math.hypot(width, height);
     if (space < CIRCLE.space || way < CIRCLE.times * space) return;
+    if (countTurns(width > height ? xs : ys, CIRCLE.turn * Math.max(width, height)) < CIRCLE.turns) return;
     this.circled = true;
     this.emit({ kind: 'circle', start: strokes[0].time, end: now.time, target: now.target, travel: 0 });
   }
+}
+
+const extent = (values: number[]) => Math.max(...values) - Math.min(...values);
+
+/** How often something goes back by at least so much from as far as it had come. */
+export function countTurns(values: number[], least: number): number {
+  let turns = 0;
+  let direction = 0;
+  let furthest = values[0];
+  for (const value of values) {
+    const back = (value - furthest) * (direction || 1);
+    if (!direction) {
+      if (Math.abs(value - furthest) < least) continue;
+      direction = Math.sign(value - furthest);
+      furthest = value;
+    } else if (back >= 0) {
+      furthest = value;
+    } else if (-back >= least) {
+      turns++;
+      direction = -direction;
+      furthest = value;
+    }
+  }
+  return turns;
 }
 
 const distance = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);

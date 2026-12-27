@@ -54,6 +54,43 @@ inBrowsers(stage => {
     await page.context().close();
   });
 
+  test('what is said while the page is too busy to send it is not lost when the page is left', async () => {
+    const page = await stage.open({ sound: SOUND });
+    await begin(page);
+    await until(page, 2.9);
+    // A second of sound more than was sent, and then the page is gone.
+    await page.evaluate(() => {
+      const until = performance.now() + 1000;
+      while (performance.now() < until);
+      setTimeout(() => (location.href = '/about'));
+    });
+    await page.waitForURL('**/about');
+    await page.locator(ui('.recording')).or(page.getByText('Click anywhere')).waitFor();
+    if (!(await page.locator(ui('.recording')).count())) await page.locator('.lead').click();
+    await page.locator(ui('.recording')).waitFor();
+    await end(page);
+    assert.match(toText((await readReview(page)).tokens), /button a lot bigger/i);
+    await page.context().close();
+  });
+
+  test('taken for the wrong language, it can be heard again as the right one', async () => {
+    const page = await stage.open({ sound: SOUND });
+    await page.evaluate(() => localStorage.setItem('pointsay-language', 'de'));
+    await begin(page);
+    await until(page, 3.6);
+    await end(page);
+    assert.equal(await page.getByLabel('Language spoken').inputValue(), 'de');
+    await page.getByLabel('Language spoken').selectOption('en');
+    await page.getByText('Writing it down again').waitFor({ state: 'detached' });
+    await page.locator(ui('.panel')).waitFor();
+    assert.equal(await page.getByLabel('Language spoken').inputValue(), 'en');
+    const { language, tokens } = await readReview(page);
+    assert.equal(language, 'en');
+    assert.match(toText(tokens), /button/);
+    assert.equal(await page.evaluate(() => localStorage['pointsay-language']), 'en');
+    await page.context().close();
+  });
+
   test('what was said is not lost when the speech model cannot be fetched at first', async () => {
     const home = process.env.POINTSAY_MODELS;
     const empty = await mkdtemp(join(tmpdir(), 'pointsay-'));

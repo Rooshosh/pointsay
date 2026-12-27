@@ -19,7 +19,7 @@
     "test": "npm run test:unit && npm run test:browser",
     "test:unit": "tsc && node scripts/build.mjs --tests && node --test test/unit/marks.test.mjs test/unit/parts.test.mjs test/unit/proxy.test.mjs",
     "prepack": "tsc && node scripts/build.mjs",
-    "test:browser": "node --test --test-concurrency=1 test/browser/server.test.mjs test/browser/page.test.mjs test/browser/speaking.test.mjs"
+    "test:browser": "node --test --test-concurrency=1 test/browser/server.test.mjs test/browser/meaning.test.mjs test/browser/page.test.mjs test/browser/speaking.test.mjs"
   },
   "devDependencies": {
     "@huggingface/transformers": "4.3.2",

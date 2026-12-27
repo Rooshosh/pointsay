@@ -46,20 +46,28 @@ export interface Status {
   waiting: number;
 }
 
+/** Samples, half a second or 16 kB. */
+const PIECE = 8000;
+
 export const api = {
   status: () => ask<Status>('status'),
   start: (input: object) => ask<{ recording: string }>('start', input),
   stop: (recording: string) => ask<{ review: Review; waiting: number }>('stop', { recording }),
   cancel: () => ask('cancel'),
   gestures: (recording: string, gestures: SentGesture[]) => ask('gestures', { recording, gestures }, true),
+  /** Every piece must outlive the page, which may be left at any moment. Browsers allow that for 64 kB at a time. */
   sound(recording: string, { take, rate, began }: SoundSource, from: number, samples: Int16Array) {
-    const query = new URLSearchParams({ recording, take, rate: String(rate), began: String(began), from: String(from) });
-    const body = samples.buffer as ArrayBuffer;
-    // Every piece must outlive the page, which may be left at any moment. Browsers allow that for 64 kB at a time.
-    return post(`sound?${query}`, body, body.byteLength < 60_000);
+    const sent = [];
+    // What piled up while the page was busy goes in several pieces, so that at least the first of them get out.
+    for (let at = 0; at < samples.length; at += PIECE) {
+      const query = new URLSearchParams({ recording, take, rate: String(rate), began: String(began), from: String(from + at) });
+      sent.push(post(`sound?${query}`, samples.slice(at, at + PIECE).buffer as ArrayBuffer, true));
+    }
+    return Promise.all(sent);
   },
   review: (review: string) => ask<{ review?: Review; waiting: number }>('review', { review }),
   correct: (review: string, tokens: Token[]) => ask<{ review?: Review }>('correct', { review, tokens }),
+  language: (review: string, language: string) => ask<{ review: Review }>('language', { review, language }),
   markdown: (review: string) => ask<{ markdown: string }>('markdown', { review }),
   copied: (review: string) => ask('copied', { review }),
   send: (review: string) => ask('send', { review }),

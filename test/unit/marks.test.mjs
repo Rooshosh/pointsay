@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { placeMarks, RestFinder, toMarkdown } from '../../.test-build/internals.mjs';
+import { countTurns, placeMarks, RestFinder, toMarkdown } from '../../.test-build/internals.mjs';
 
 /** Words 300 ms apart; Whisper's own lateness is added, as in life. */
 const say = (text, begin = 0) => text.split(' ').map((word, i) => ({ text: word, start: begin + i * 300 + 150, end: begin + i * 300 + 400 }));
@@ -73,7 +73,7 @@ test('what is clicked after the last word, or without any, stands at the end', (
 function play(samples, small = () => true) {
   const rests = [];
   const finder = new RestFinder(({ kind, target, start, end }) => rests.push([target, start, end, kind]), small);
-  for (const [time, x, target = 'a'] of samples) finder.move(time, x, 0, target);
+  for (const [time, x, target = 'a', y = 0] of samples) finder.move(time, x, y, target);
   finder.leave(samples.at(-1)[0]);
   return rests;
 }
@@ -88,14 +88,36 @@ test('a trembling hand rests all the same', () => {
   assert.deepEqual(play(samples), [['a', 0, 944, 'rest']]);
 });
 
-test('drawing circles on a small thing points at it, on a large one it does not', () => {
-  const circles = Array.from({ length: 80 }, (_, i) => [i * 16, 100 + 60 * Math.sin(i / 4)]);
-  const count = (samples, small) => play(samples, small).filter(([, , , kind]) => kind === 'circle').length;
+const count = (samples, small) => play(samples, small).filter(([, , , kind]) => kind === 'circle').length;
+/** A pointer that is at x(second), y(second), 60 times a second. */
+const draw = (seconds, x, y = () => 0) => Array.from({ length: seconds * 60 }, (_, i) => [(i * 1000) / 60, 300 + x(i / 60), 'a', 200 + y(i / 60)]);
+
+test('going over a small thing again and again points at it, on a large one it does not', () => {
+  const underline = draw(2, t => 40 * Math.sin(2 * Math.PI * 1.5 * t));
+  assert.equal(count(underline), 1);
+  assert.equal(count(underline, () => false), 0);
+  const circles = draw(2, t => 30 * Math.cos(2 * Math.PI * 1.5 * t), t => 15 * Math.sin(2 * Math.PI * 1.5 * t));
   assert.equal(count(circles), 1);
-  assert.equal(count(circles, () => false), 0);
-  // Reading along a line, and trembling, are no circles.
-  assert.equal(count(Array.from({ length: 200 }, (_, i) => [i * 16, i * 3])), 0);
-  assert.equal(count(Array.from({ length: 200 }, (_, i) => [i * 16, 100 + (i % 2) * 4])), 0);
+});
+
+test('what an idle hand does is no circle', () => {
+  const idle = {
+    'reading along a line': draw(3, t => 80 * t),
+    'back and forth once': draw(2, t => 100 * Math.sin(2 * Math.PI * 0.5 * t)),
+    // Three turns on the way through some 300 px was the upper quartile of what was measured.
+    'three turns': draw(2.4, t => 75 * Math.sin(2 * Math.PI * 0.7 * t)),
+    'slowly there and back': draw(8, t => 60 * Math.sin(2 * Math.PI * 0.4 * t)),
+    trembling: draw(3, t => 3 * Math.sin(2 * Math.PI * 8 * t)),
+    'one circle': draw(1, t => 50 * Math.cos(2 * Math.PI * t), t => 50 * Math.sin(2 * Math.PI * t)),
+  };
+  for (const [what, samples] of Object.entries(idle)) assert.equal(count(samples), 0, what);
+});
+
+test('turns are counted when they take back enough', () => {
+  assert.equal(countTurns([0, 5, 10, 5, 0, 5, 10], 4), 2);
+  assert.equal(countTurns([0, 5, 10, 8, 10, 8, 12], 4), 0);
+  assert.equal(countTurns([0, 1, 2, 3], 4), 0);
+  assert.equal(countTurns([0, -10, 0, -10], 4), 2);
 });
 
 test('the text for the agent', () => {

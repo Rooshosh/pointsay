@@ -70,13 +70,15 @@ function isTextBlock(element: Element): boolean {
   return hasOwnText || [...element.children].every(child => INLINE.has(getComputedStyle(child).display));
 }
 
-/** A span between divs stands on its own; one within a sentence does not. */
+/** A span between divs, or the small print below a field, stands on its own. One within a sentence does not. */
 function hasBlockSiblings(element: Element): boolean {
   const parent = parentOf(element);
   if (!parent) return false;
-  const display = getComputedStyle(parent).display;
-  return display.includes('flex') || display.includes('grid');
+  if (/flex|grid/.test(getComputedStyle(parent).display)) return true;
+  return [...parent.children].some(sibling => sibling !== element && FILLS_LINE.test(getComputedStyle(sibling).display));
 }
+
+const FILLS_LINE = /^(block|flex|grid|table|list-item|flow-root)$/;
 
 /** Small enough that staying on it means pointing at it. */
 export function isSmall(element: Element): boolean {

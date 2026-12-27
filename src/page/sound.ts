@@ -1,5 +1,6 @@
 /** The microphone of one page: opens it, and hands over sound with the moment at which it began. */
 import { url } from './api.js';
+import { RATE, Resampler } from '../speech/resample.js';
 import { now } from './clock.js';
 
 export class SoundSource {
@@ -10,13 +11,20 @@ export class SoundSource {
   /** Has anything been heard at all? */
   heard = false;
   readonly take = Math.random().toString(36).slice(2, 10);
+  /** What speech recognition works with. Sent so, a second is 32 kB, and what is left at a page load gets out in time. */
+  readonly rate = RATE;
   private pieces: Int16Array[] = [];
+  /** Samples heard at the rate of the microphone, and samples made of them. */
+  private heardCount = 0;
   private count = 0;
+  private readonly resampler: Resampler;
 
   private constructor(
     private readonly context: AudioContext,
     private readonly stream: MediaStream,
-  ) {}
+  ) {
+    this.resampler = new Resampler(context.sampleRate);
+  }
 
   /** Call this straight from the key or button press: Safari starts sound only then. */
   static open(): Promise<SoundSource> {
@@ -56,10 +64,6 @@ export class SoundSource {
     }
   }
 
-  get rate(): number {
-    return this.context.sampleRate;
-  }
-
   /** @returns the sound since the last call, and the number of its first sample */
   collect(): { from: number; samples: Int16Array } | undefined {
     const { pieces } = this;
@@ -80,14 +84,18 @@ export class SoundSource {
   }
 
   private receive(samples: Int16Array, level: number): void {
-    this.pieces.push(samples);
-    this.count += samples.length;
+    this.heardCount += samples.length;
+    const sound = Int16Array.from(this.resampler.push(Float32Array.from(samples)), limit);
+    this.pieces.push(sound);
+    this.count += sound.length;
     // Pieces can arrive late but never early.
-    this.began = Math.min(this.began, now() - (this.count / this.rate) * 1000);
+    this.began = Math.min(this.began, now() - (this.heardCount / this.context.sampleRate) * 1000);
     this.level = Math.min(1, level * 9);
     if (level > 0.004) this.heard = true;
   }
 }
+
+const limit = (sample: number) => Math.max(-32768, Math.min(32767, Math.round(sample)));
 
 async function openMicrophone(): Promise<MediaStream> {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser gives no microphone to this page.');

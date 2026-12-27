@@ -4,6 +4,7 @@ import { api, Gone } from './api.js';
 import { ClickGuard } from './clicks.js';
 import { h } from './dom.js';
 import { rememberAttributes } from './frameworks.js';
+import { whisperCode } from './language.js';
 import { Panel } from './panel.js';
 import { Pins } from './pins.js';
 import { PointerWatch } from './pointer.js';
@@ -14,6 +15,8 @@ import { css, pointingCss } from './styles.js';
 const RECORDING = 'pointsay-recording';
 const REVIEW = 'pointsay-review';
 const SIDE = 'pointsay-side';
+/** Only when the person chose one. */
+const LANGUAGE = 'pointsay-language';
 const SEND_EVERY = 250;
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 const SHORTCUT = isMac ? '⌥S' : 'Alt+S';
@@ -97,8 +100,9 @@ class Pointsay {
     try {
       const sound = await SoundSource.open();
       const viewport = { width: innerWidth, height: innerHeight };
-      const languages = [...new Set(navigator.languages.map(language => language.slice(0, 2)))].map(code => (code === 'nb' ? 'no' : code));
-      const { recording } = await api.start({ url: location.href, viewport, languages }).catch(error => {
+      const languages = [...new Set(navigator.languages.map(whisperCode))];
+      const language = read(localStorage, LANGUAGE);
+      const { recording } = await api.start({ url: location.href, viewport, languages, language }).catch(error => {
         sound.close();
         throw error;
       });
@@ -184,8 +188,9 @@ class Pointsay {
     const heard = sound.collect();
     const gestures = pointer.collect();
     const sent = Promise.all([
-      heard && api.sound(recording, sound, heard.from, heard.samples),
+      // First, since a page that is left lets only so much out.
       gestures.length > 0 && api.gestures(recording, gestures),
+      heard && api.sound(recording, sound, heard.from, heard.samples),
     ]);
     sent.catch(error => this.state === 'recording' && !last && this.stopWith(error));
     return sent;
@@ -277,6 +282,7 @@ class Pointsay {
         onCorrect: async tokens => void (await api.correct(review.id, tokens)),
         onCopy: () => void api.copied(review.id).catch(() => {}),
         onSend: () => void api.send(review.id).catch(() => {}),
+        onLanguage: language => void this.hearAs(review, language),
         onAgain: () => {
           void api.discard(review.id).catch(() => {});
           void this.start();
@@ -290,6 +296,24 @@ class Pointsay {
     if (agentWaits) this.panel.agentWaits();
     this.dock.prepend(this.panel.root);
     this.watchAgents(this.panel);
+  }
+
+  /** It was taken for the wrong language. The next recordings are taken for this one right away. */
+  private async hearAs(review: Review, language: string): Promise<void> {
+    write(localStorage, LANGUAGE, language);
+    this.closePanel();
+    this.setState('working');
+    this.say('Writing it down again');
+    try {
+      const again = await api.language(review.id, language);
+      this.setState('idle');
+      this.say();
+      this.showReview(again.review, false);
+    } catch (error) {
+      this.setState('idle');
+      this.showReview(review, false);
+      this.fail((error as Error).message);
+    }
   }
 
   /** An agent may begin to wait only after the person has finished. */

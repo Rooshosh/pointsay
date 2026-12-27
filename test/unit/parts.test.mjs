@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { dropInvented, findInTemplate, findUnheard, readStack, Recording, Resampler, Reviews, Segmenter, SourceMap } from '../../.test-build/internals.mjs';
+import { dropInvented, findInTemplate, findUnheard, LanguageFinder, readStack, Recording, Resampler, Reviews, Segmenter, SourceMap, whisperCode } from '../../.test-build/internals.mjs';
 
 const tone = (seconds, rate, pitch = 440, level = 0.3) => Float32Array.from({ length: seconds * rate }, (_, i) => level * Math.sin((2 * Math.PI * pitch * i) / rate));
 const loudness = sound => Math.sqrt(sound.reduce((sum, sample) => sum + sample * sample, 0) / sound.length);
@@ -52,7 +52,7 @@ test('sound that arrives out of order or not at all keeps every word at its time
   const RATE = 16_000;
   // Stands in for Whisper: one word where the loud part of the sound begins.
   const speech = {
-    language: async () => 'en',
+    languages: async () => ({ en: 0 }),
     words: async sound => {
       const start = sound.findIndex(sample => Math.abs(sample) > 0.1) / RATE;
       return [{ text: 'word', start, end: start + 0.5 }];
@@ -70,6 +70,64 @@ test('sound that arrives out of order or not at all keeps every word at its time
   assert.deepEqual(await hear(pieces), [5000]);
   assert.deepEqual(await hear([pieces[1], pieces[0], ...pieces.slice(3), pieces[2]]), [5000]);
   assert.deepEqual(await hear([...pieces.slice(0, 5), ...pieces.slice(7)]), [5000]);
+});
+
+test('a language is settled when it is clearly ahead, not on the first guess', async () => {
+  const votes = [{ en: -0.8, fr: -1, de: -4 }, { en: -4, fr: -0.1, de: -6 }, { en: -5, fr: -0.1, de: -6 }];
+  let asked = 0;
+  const finder = new LanguageFinder(async () => votes[asked++], ['fr', 'en']);
+  assert.equal(await finder.hear(), 'en');
+  assert.equal(await finder.hear(), 'fr');
+  await finder.hear();
+  assert.equal(asked, 2, 'clear by then');
+
+  const fixed = new LanguageFinder(() => assert.fail('nobody needs to be asked'), ['en'], 'no');
+  assert.equal(await fixed.hear(), 'no');
+});
+
+test('what the browser asks for tips the scale, but does not outweigh what is heard', async () => {
+  const guess = (likelihood, likely) => new LanguageFinder(async () => likelihood, likely).hear();
+  assert.equal(await guess({ no: -1.5, da: -0.5 }, ['no', 'en']), 'no');
+  assert.equal(await guess({ no: -5, da: -0.1 }, ['no', 'en']), 'da');
+});
+
+test('a model that is out of reach at first is asked again', async () => {
+  let asked = 0;
+  const finder = new LanguageFinder(async () => {
+    if (!asked++) throw new Error('out of reach');
+    return { de: 0 };
+  }, []);
+  await assert.rejects(finder.hear());
+  assert.equal(await finder.hear(), 'de');
+});
+
+test('pieces taken for the wrong language are written down again, also when the person says so later', async () => {
+  const RATE = 16_000;
+  let asked = 0;
+  const heard = [];
+  const speech = {
+    languages: async () => [{ en: -0.6, fr: -0.9 }, { en: -6, fr: -0.01 }][asked++],
+    words: async (_, language) => {
+      heard.push(language);
+      return [{ text: language, start: 0.5, end: 9 }];
+    },
+  };
+  const recording = new Recording('1', { url: 'http://localhost/', viewport: {}, languages: ['fr', 'en'] }, speech);
+  const sound = new Int16Array(RATE * 20);
+  for (const second of [0, 10]) sound.set(tone(9, RATE).map(sample => sample * 32767), RATE * second);
+  for (let at = 0; at < sound.length; at += 4000) recording.addSound('a', RATE, 1000, at, sound.slice(at, at + 4000));
+  const texts = async () => (await recording.words()).map(({ text }) => text);
+  assert.deepEqual(await texts(), ['fr', 'fr']);
+  assert.deepEqual(heard, ['en', 'fr', 'fr']);
+  recording.speak('no');
+  assert.deepEqual(await texts(), ['no', 'no']);
+  assert.deepEqual(await texts(), ['no', 'no']);
+  assert.equal(heard.length, 5);
+  assert.equal((await recording.finish()).language, 'no');
+});
+
+test("the browser's names of languages, as Whisper has them", () => {
+  assert.deepEqual(['nb-NO', 'nn', 'en-GB', 'fil', 'zh-Hant-TW'].map(whisperCode), ['no', 'nn', 'en', 'tl', 'zh']);
 });
 
 test('speech without words is found again', () => {

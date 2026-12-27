@@ -1,7 +1,9 @@
 /** Shows what was said, with the marks in it, and lets the person put it right. */
+import { LANGUAGES } from '../shared/languages.js';
 import { sourceText, toMarkdown } from '../shared/markdown.js';
 import type { Mark, Review, Token } from '../shared/types.js';
 import { h, icon } from './dom.js';
+import { whisperCode } from './language.js';
 import type { Pins } from './pins.js';
 
 const CROSS = 'M6 6l12 12M18 6L6 18';
@@ -12,6 +14,7 @@ export interface PanelActions {
   onCorrect(tokens: Token[]): Promise<void>;
   onCopy(): void;
   onSend(): void;
+  onLanguage(language: string): void;
   onAgain(): void;
   onClose(): void;
 }
@@ -38,7 +41,7 @@ export class Panel {
   ) {
     this.tokens = [...review.tokens];
     const close = h('button', { class: 'quiet', 'aria-label': 'Close', title: 'Close', onclick: () => actions.onClose() }, icon(CROSS));
-    this.root.append(h('div', { class: 'head' }, this.summary, close), h('div', { class: 'scroll' }, this.said, this.things), this.foot);
+    this.root.append(h('div', { class: 'head' }, this.summary, this.languages(), close), h('div', { class: 'scroll' }, this.said, this.things), this.foot);
     this.draw();
     this.offer();
     this.root.addEventListener('pointerdown', () => this.hold());
@@ -55,6 +58,19 @@ export class Panel {
 
   close(): void {
     clearInterval(this.countdown);
+  }
+
+  /** Which language it was taken for, and a way to say that it was another. */
+  private languages(): HTMLElement {
+    const name = new Intl.DisplayNames(navigator.languages, { type: 'language', fallback: 'code' });
+    const own = navigator.languages.map(whisperCode).filter(code => LANGUAGES.includes(code));
+    const byName = (a: string, b: string) => name.of(a)!.localeCompare(name.of(b)!);
+    const codes = new Set([...own, ...[...LANGUAGES].sort(byName)]);
+    const option = (code: string) => h('option', { value: code, selected: code === this.review.language }, name.of(code)!);
+    const select = h('select', { class: 'language', 'aria-label': 'Language spoken', title: 'Not what you spoke? Choose it here' }, ...[...codes].map(option));
+    if (!this.review.language) select.prepend(h('option', { selected: true }, 'Language'));
+    select.addEventListener('change', () => this.actions.onLanguage(select.value));
+    return select;
   }
 
   private get marks(): Mark[] {

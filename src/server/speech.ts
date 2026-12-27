@@ -4,6 +4,7 @@ import { Worker } from 'node:worker_threads';
 import { fetchModel, modelDirectory } from '../speech/model.js';
 import type { ModelName } from '../speech/models.js';
 import type { TimedWord } from '../speech/engine.js';
+import type { Likelihood } from '../speech/language.js';
 import type { SpeechState } from '../shared/types.js';
 
 export class Speech {
@@ -30,8 +31,8 @@ export class Speech {
     return this.ask({ kind: 'words', sound, language });
   }
 
-  language(sound: Float32Array, likely: string[]): Promise<string> {
-    return this.ask({ kind: 'language', sound, likely });
+  languages(sound: Float32Array): Promise<Likelihood> {
+    return this.ask({ kind: 'languages', sound });
   }
 
   async stop(): Promise<void> {
@@ -79,7 +80,7 @@ export class Speech {
     this.state = { state: 'failed', message: error.message };
   }
 
-  private async ask(job: { kind: 'words' | 'language'; sound: Float32Array; [option: string]: unknown }): Promise<any> {
+  private async ask(job: { kind: 'words' | 'languages'; sound: Float32Array; [option: string]: unknown }): Promise<any> {
     await this.start();
     const id = ++this.lastId;
     return new Promise((resolve, reject) => {

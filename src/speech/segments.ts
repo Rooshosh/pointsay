@@ -46,12 +46,6 @@ export class Segmenter {
     return segments;
   }
 
-  /** What was heard since the last cut, once it holds this many seconds of somebody talking. */
-  peek(seconds: number): Float32Array | undefined {
-    if (this.levels.length < seconds * 50 || this.speech().filter(Boolean).length < seconds * 50) return undefined;
-    return this.samples.slice(0, this.length);
-  }
-
   finish(): Segment[] {
     return this.take(this.levels.length);
   }

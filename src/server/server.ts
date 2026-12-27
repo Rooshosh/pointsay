@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { LANGUAGES } from '../shared/languages.js';
 import { toMarkdown } from '../shared/markdown.js';
 import type { Review } from '../shared/types.js';
 import type { ModelName } from '../speech/models.js';
@@ -40,6 +41,8 @@ export class PointsayServer {
   private readonly reviews = new Reviews();
   private readonly server: Server;
   private recording: Recording | undefined;
+  /** The last one that is over, with its sound, in case it was taken for the wrong language. */
+  private spoken: Recording | undefined;
   private readonly watch: NodeJS.Timeout;
 
   constructor(private readonly settings: Settings) {
@@ -130,7 +133,7 @@ export class PointsayServer {
         return { speech: this.speech.state, recording: this.recording?.id, waiting: this.reviews.agentsWaiting };
       case 'start':
         this.speech.start().catch(() => {});
-        this.recording = new Recording(randomBytes(6).toString('hex'), input, this.speech, this.settings.language);
+        this.recording = new Recording(randomBytes(6).toString('hex'), input, this.speech, known(input.language) ?? this.settings.language);
         return { recording: this.recording.id };
       case 'gestures':
         return this.current(input.recording).addGestures(input.gestures);
@@ -140,6 +143,14 @@ export class PointsayServer {
       case 'stop': {
         const review = await this.finish(this.current(input.recording));
         return { review, waiting: this.reviews.agentsWaiting };
+      }
+      case 'language': {
+        const { spoken } = this;
+        const language = known(input.language);
+        if (!language) throw new Error('Whisper does not know that language');
+        if (spoken?.id !== input.review) throw new Gone('The sound of this review is gone, so it cannot be heard again');
+        spoken!.speak(language);
+        return { review: await this.finish(spoken!) };
       }
       case 'review':
         return { review: this.reviews.get(input.review), waiting: this.reviews.agentsWaiting };
@@ -183,6 +194,7 @@ export class PointsayServer {
     const review = await recording.finish();
     await this.sources.resolve([...review.marks, ...review.maybe].map(({ target }) => target));
     if (this.recording === recording) this.recording = undefined;
+    this.spoken = recording;
     this.reviews.add(review);
     this.settings.onReview?.(review);
     return review;
@@ -197,6 +209,8 @@ export class PointsayServer {
     if (review?.tokens.length) this.reviews.send(review.id);
   }
 }
+
+const known = (language: unknown) => LANGUAGES.find(code => code === language);
 
 function sendJson(response: ServerResponse, status: number, value: object): void {
   response.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(value));

@@ -10,7 +10,7 @@ export interface WorkerSettings {
 
 export type Job =
   | { id: number; kind: 'words'; sound: Float32Array; language: string }
-  | { id: number; kind: 'language'; sound: Float32Array; likely: string[] };
+  | { id: number; kind: 'languages'; sound: Float32Array };
 
 const port = parentPort!;
 const { directory, model, wasmDirectory, threads } = workerData as WorkerSettings;
@@ -25,7 +25,7 @@ port.on('message', (job: Job) => {
   queue = queue.then(async () => {
     try {
       const speech = await engine;
-      const result = job.kind === 'words' ? await speech.transcribe(job.sound, job.language) : await speech.language(job.sound, job.likely);
+      const result = job.kind === 'words' ? await speech.transcribe(job.sound, job.language) : await speech.languages(job.sound);
       port.postMessage({ id: job.id, result });
     } catch (error) {
       port.postMessage({ id: job.id, error: String((error as Error)?.message ?? error) });

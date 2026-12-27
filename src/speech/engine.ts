@@ -6,6 +6,7 @@
  */
 import { env, AutomaticSpeechRecognitionPipeline, pipeline, Tensor } from '@huggingface/transformers';
 import * as ort from 'onnxruntime-web';
+import type { Likelihood } from './language.js';
 
 export interface TimedWord {
   text: string;
@@ -47,25 +48,18 @@ export class Engine {
   }
 
   /**
-   * The language spoken. transformers.js assumes English when it is not told, so ask the model itself: its first guess
-   * after the start token is a language.
-   *
-   * @param likely languages the browser asks for; a small model mistakes Norwegian for its neighbours without this
+   * How likely each language is. transformers.js assumes English when it is not told, so ask the model itself: its first
+   * guess after the start token is a language.
    */
-  async language(sound: Float32Array, likely: string[]): Promise<string> {
+  async languages(sound: Float32Array): Promise<Likelihood> {
     const { model, processor } = this.pipe as any;
     const ids: Record<string, number> = model.generation_config.lang_to_id;
     const { input_features } = await processor(sound);
     const start = BigInt(model.generation_config.decoder_start_token_id);
     const { logits } = await model({ input_features, decoder_input_ids: new Tensor('int64', [start], [1, 1]) });
-    const scores = logits.data as Float32Array;
-    let best = 'en';
-    let bestScore = -Infinity;
-    for (const [token, id] of Object.entries(ids)) {
-      const code = token.slice(2, -2);
-      const score = scores[id] + (likely.includes(code) ? 2 : 0);
-      if (score > bestScore) [best, bestScore] = [code, score];
-    }
-    return best;
+    const scores = Object.entries(ids).map(([token, id]): [string, number] => [token.slice(2, -2), logits.data[id]]);
+    const highest = Math.max(...scores.map(([, score]) => score));
+    const all = highest + Math.log(scores.reduce((sum, [, score]) => sum + Math.exp(score - highest), 0));
+    return Object.fromEntries(scores.map(([code, score]) => [code, score - all]));
   }
 }

@@ -42,8 +42,20 @@ One person, about four hours of talk about pages, not told to point. The recordi
   is followed by such a word 1.3 times as often as chance.
 - With every rest a mark, as pointsay first had it, this movement gave 18 marks a minute.
 
-So a rest is hardly ever a mark now, and a click always is (DESIGN.md). What the rules of today make of that movement has
-not been measured yet: `node test/quality/own.mjs FILE` prints it, as totals only.
+So a rest is hardly ever a mark now, and a click always is (DESIGN.md).
+
+The new rules on the same person's movement (one person, not told to point; 171 minutes in which the pointer moved, raw
+page nodes instead of meaningful elements, nothing too large to circle, so an upper limit), with `test/quality/own.mjs`:
+
+- 0.63 numbered marks a minute, 1.69 maybes, 2.57 long rests after a long way, 0.91 circles.
+- So nearly all false marks were circles: ordinary going back and forth, with 1, 2 and 3 turns at the quartiles, through a
+  space of 73, 150 and 296 px, over a way of 204, 385 and 779 px.
+- A stricter circle, by how often the way is longer than the space: 2.5 times 0.91 a minute, 3 times 0.58, 3.5 times 0.36,
+  4 times 0.25. With four turns or more as well: 0.34, 0.27 and 0.20 for 3, 3.5 and 4 times.
+
+Now it is 4 times and four turns, 0.20 a minute. The price: of the synthetic people who wiggle over a thing for about a
+second, 9 of 80 are still noticed, against more than half before. Whoever goes on for two seconds is. The numbers of the
+held-out set below are from before this change.
 
 ### The set
 
@@ -75,11 +87,14 @@ not a result. It is to be repeated from the start on the same code.
 The rests are few on purpose: most people who only rest are not marked but passed on to the agent as uncertain. Of 20 such
 hints in Chromium 12 were right, of 17 in Firefox 11.
 
-What went wrong with clicks, the same three in both browsers. Not repaired yet, so that WebKit runs on the same code:
+What went wrong with clicks, the same three in both browsers. Repaired since, outside the tag, and not measured again yet:
 
-- Small print below a field (`<small>` after an `<input>`) counted as part of the whole form.
+- Small print below a field (`<small>` after an `<input>`) counted as part of the whole form. An inline element beside blocks
+  now stands for itself.
 - A French review was taken for English. The marks were on the right elements, but the words were nonsense, so two of three
-  could not be matched.
+  could not be matched. The language was settled on the first 2.5 s. Now the pieces of a recording vote until one language
+  is clearly ahead, what was taken for another is written down again, and the panel names the language and lets the
+  person choose another, which is remembered. `--language` was there before.
 
 On the tuning part, ten performances of each review (`replay.mjs`): every one of 320 clicks, 0.06 wrong marks a minute.
 
@@ -149,6 +164,14 @@ Production builds have no traces, so there only the element is known. Not tried:
 source), Solid (no source), monorepos.
 
 ## Weak or missing
+
+- **Words around a page load were sometimes lost in Firefox** (about one CI run in five). Found by reading, not yet proven:
+  when the computer is busy, sound piles up in the page. At 48 kHz a second of it is 96 kB, but a browser lets only 64 kB
+  out of a page that is being left, and pieces that large were sent in the ordinary way, which leaving cancels. The work
+  that made the computer busy was often our own: the language was asked after 2.5 s, just before the test leaves the page.
+  Now the page sends 16 kHz (32 kB a second) in pieces of half a second, always in the way that outlives the page,
+  gestures first, and the language is asked with the first whole piece. A test keeps the page busy for a second and
+  leaves it.
 
 - **Real people, real microphones, real Safari: untested.** WebKit here is Playwright's on Linux. Safari may ask for
   the microphone on each page.

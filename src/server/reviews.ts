@@ -19,7 +19,9 @@ export class Reviews {
     return this.waiting.size;
   }
 
+  /** One that is written down again takes the place of the first try. */
   add(review: Review): void {
+    this.discard(review.id);
     this.kept.push({ review, open: true, taken: false });
     if (this.kept.length > KEEP) this.kept.shift();
   }

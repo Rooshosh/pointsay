@@ -1,6 +1,7 @@
 /** One recording: sound and gestures come in while the person talks, words are made along the way. */
 import { placeMarks } from '../shared/marks.js';
 import type { Gesture, Review, Word } from '../shared/types.js';
+import { LanguageFinder } from '../speech/language.js';
 import { Resampler } from '../speech/resample.js';
 import { FRAME, Segmenter, type Segment } from '../speech/segments.js';
 import type { Speech } from './speech.js';
@@ -11,9 +12,6 @@ export interface RecordingStart {
   /** Language codes the browser asks for. */
   languages: string[];
 }
-
-/** So much of somebody talking is enough to tell the language. */
-const LANGUAGE_SECONDS = 2.5;
 
 /** Two seconds: what is not there by then will not come. */
 const MOST_EARLY = 8;
@@ -27,7 +25,18 @@ interface Take {
   /** How many samples are through, and pieces that came before their turn, by their first sample. */
   received: number;
   early: Map<number, Int16Array>;
-  heard: { segment: Segment; words: Promise<Word[]> }[];
+  heard: Piece[];
+}
+
+interface Piece {
+  segment: Segment;
+  written: Promise<Written>;
+}
+
+/** Words with seconds from the start of the take, and the language they were taken for. */
+interface Written {
+  language: string;
+  words: Word[];
 }
 
 export class Recording {
@@ -38,15 +47,17 @@ export class Recording {
   private ended: number | undefined;
   private readonly takes = new Map<string, Take>();
   private readonly gestures: Gesture[] = [];
-  private language: Promise<string> | undefined;
+  private readonly language: LanguageFinder;
 
   constructor(
     readonly id: string,
     private readonly start: RecordingStart,
     private readonly speech: Speech,
     /** Set when the person has chosen a language. */
-    private readonly fixedLanguage: string | undefined,
-  ) {}
+    language?: string,
+  ) {
+    this.language = new LanguageFinder(sound => speech.languages(sound), start.languages, language);
+  }
 
   /**
    * @param began the page's best estimate so far of when the first sample of this take was heard
@@ -63,9 +74,6 @@ export class Recording {
     take.began = Math.min(take.began, began);
     take.early.set(from, samples);
     this.takeInOrder(take, take.early.size > MOST_EARLY);
-    // Asked as early as possible, so that nobody has to wait for it later.
-    const enough = !this.language && take.segmenter.peek(LANGUAGE_SECONDS);
-    if (enough) this.language = this.findLanguage(enough);
   }
 
   /** @param giveUp do not wait for what is missing: silence takes its place, so that all later words keep their time */
@@ -91,27 +99,38 @@ export class Recording {
     return this.gestures.length;
   }
 
-  /** Waits for the last words and puts everything together. */
+  /** The person says which language it was. finish() then writes down again what was taken for another. */
+  speak(language: string): void {
+    this.language.fix(language);
+  }
+
+  /** Waits for the last words and puts everything together. Can be asked again. */
   async finish(): Promise<Review> {
     this.ended ??= Date.now();
     const words = await this.words();
     const { url, viewport } = this.start;
     const seconds = (this.ended - this.began) / 1000;
-    const language = (await this.language) ?? '';
-    return { id: this.id, url, viewport, seconds, language, ...placeMarks(words, this.gestures) };
+    return { id: this.id, url, viewport, seconds, language: this.language.best, ...placeMarks(words, this.gestures) };
   }
 
   /** Everything that was said, in order. Nothing may be added after this. */
   async words(): Promise<Word[]> {
-    const words: Word[] = [];
     for (const take of this.takes.values()) {
       this.takeInOrder(take, true);
       this.hear(take, take.segmenter.finish());
-      for (const part of take.heard) {
-        // Tried again once: the model may have been out of reach when this was said.
-        for (const word of await part.words.catch(() => this.transcribe(part.segment))) {
-          words.push({ text: word.text, start: take.began + word.start * 1000, end: take.began + word.end * 1000 });
-        }
+    }
+    const pieces = [...this.takes.values()].flatMap(take => take.heard.map(piece => ({ take, piece })));
+    for (const { piece } of pieces) {
+      // Tried again once: the model may have been out of reach when this was said.
+      await piece.written.catch(() => (piece.written = this.write(piece.segment)));
+    }
+    // Only now is the language settled, and the first pieces may have been taken for another.
+    const language = this.language.best;
+    const words: Word[] = [];
+    for (const { take, piece } of pieces) {
+      if ((await piece.written).language !== language) piece.written = this.writeIn(language, piece.segment);
+      for (const { text, start, end } of (await piece.written).words) {
+        words.push({ text, start: take.began + start * 1000, end: take.began + end * 1000 });
       }
     }
     return words.sort((a, b) => a.start - b.start);
@@ -119,16 +138,17 @@ export class Recording {
 
   private hear(take: Take, segments: Segment[]): void {
     for (const segment of segments) {
-      const words = this.transcribe(segment);
-      words.catch(() => {}); // finish() reports it
-      take.heard.push({ segment, words });
+      const written = this.write(segment);
+      written.catch(() => {}); // words() sees to it
+      take.heard.push({ segment, written });
     }
   }
 
-  /** @returns words with seconds from the start of the take */
-  private async transcribe({ sound, start, speech }: Segment): Promise<Word[]> {
-    this.language ??= this.findLanguage(sound);
-    const language = await this.language;
+  private async write(segment: Segment): Promise<Written> {
+    return this.writeIn(await this.language.hear(segment.sound), segment);
+  }
+
+  private async writeIn(language: string, { sound, start, speech }: Segment): Promise<Written> {
     const words = dropInvented(await this.speech.words(sound, language), speech);
     // Whisper now and then stops in the middle. Where somebody talks and there are no words, it has to listen again.
     for (const { from, to } of findUnheard(words, speech)) {
@@ -137,14 +157,7 @@ export class Recording {
       words.push(...dropInvented(shifted, speech));
     }
     words.sort((a, b) => a.start - b.start);
-    return words.map(word => ({ text: word.text, start: start + word.start, end: start + word.end }));
-  }
-
-  private findLanguage(sound: Float32Array): Promise<string> {
-    if (this.fixedLanguage) return Promise.resolve(this.fixedLanguage);
-    const found = this.speech.language(sound, this.start.languages);
-    found.catch(() => (this.language = undefined)); // asked again with the next piece
-    return found;
+    return { language, words: words.map(word => ({ text: word.text, start: start + word.start, end: start + word.end })) };
   }
 }
 

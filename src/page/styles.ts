@@ -67,6 +67,12 @@ kbd { font: 600 11px/1 var(--sans); background: var(--ink-3); border-radius: 4px
 .head .grow { flex: 1 }
 .quiet { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--soft) }
 .quiet:hover { background: var(--ink-3); color: var(--paper) }
+.language {
+  all: unset; pointer-events: auto; cursor: pointer; max-width: 130px; text-align: right; padding: 4px 8px; border-radius: 8px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft);
+}
+.language:hover, .language:focus-visible { background: var(--ink-3); color: var(--paper) }
+.language option { background: var(--ink); color: var(--paper) }
 .scroll { overflow: auto; overscroll-behavior: contain; padding: 6px 20px 16px; scrollbar-width: thin; scrollbar-color: var(--ink-3) transparent }
 .said { font: 20px/1.6 var(--serif); letter-spacing: -.003em; padding-bottom: 16px; overflow-wrap: anywhere }
 .word { border-radius: 4px; padding: 1px 0; cursor: text; outline-offset: 1px }
