@@ -21,6 +21,8 @@ const ABANDONED = 20_000;
 export interface Settings {
   target: URL;
   port: number;
+  /** Where the browser reaches this server, when that is another computer. */
+  address?: URL;
   model: ModelName;
   language?: string;
   /** Where the project is, for paths an agent can open. */
@@ -47,11 +49,11 @@ export class PointsayServer {
 
   constructor(private readonly settings: Settings) {
     this.speech = new Speech(settings.model);
-    this.proxy = new Proxy(settings.target, this.nonce);
+    this.proxy = new Proxy(settings.target, this.nonce, settings.address);
     this.sources = new Sources(settings.target, settings.folder);
     this.server = createServer((request, response) => void this.handle(request, response));
     this.server.on('upgrade', (request, socket, head) => {
-      if (isOurHost(request, this.port)) this.proxy.upgrade(request, socket, head);
+      if (isOurHost(request, this.port, settings.address)) this.proxy.upgrade(request, socket, head);
       else socket.destroy();
     });
     // Streams and long waits are normal here.
@@ -91,7 +93,9 @@ export class PointsayServer {
   }
 
   private async handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
-    if (!isOurHost(request, this.port)) return void response.writeHead(403).end('pointsay answers to localhost only.\n');
+    if (!isOurHost(request, this.port, this.settings.address)) {
+      return void response.writeHead(403).end('pointsay answers to localhost only. Is this another computer? Start it with --address and what the browser shows.\n');
+    }
     const url = new URL(request.url!, this.url);
     try {
       if (url.pathname === '/pointsay.js') return await sendFile(response, 'page.js');
@@ -108,7 +112,7 @@ export class PointsayServer {
   }
 
   private async answerPage(action: string, url: URL, request: IncomingMessage, response: ServerResponse): Promise<void> {
-    if (!isOurPage(request, this.settings.target)) return sendJson(response, 403, { error: 'Not a page of yours' });
+    if (!isOurPage(request, this.settings.target, this.settings.address)) return sendJson(response, 403, { error: 'Not a page of yours' });
     response.setHeader('access-control-allow-origin', request.headers.origin!);
     response.setHeader('vary', 'origin');
     if (request.method === 'OPTIONS') {

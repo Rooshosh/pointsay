@@ -273,7 +273,7 @@ class Pointsay {
       if (speech.state !== 'loading' || !speech.total) return void (loading.isConnected && this.say('Writing it down'));
       if (!loading.isConnected) this.say(loading);
       const megabytes = (bytes: number) => Math.round(bytes / 1e6);
-      text.textContent = `Fetching the speech model, once: ${megabytes(speech.loaded)} of ${megabytes(speech.total)} MB. Your voice stays on this computer.`;
+      text.textContent = `Fetching the speech model, once: ${megabytes(speech.loaded)} of ${megabytes(speech.total)} MB. Your voice goes to pointsay and nowhere else.`;
       bar.style.width = `${(100 * speech.loaded) / speech.total}%`;
     }, 300);
   }

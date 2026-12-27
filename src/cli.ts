@@ -16,6 +16,7 @@ Talk about your web page while you point at it. Your coding agent gets the words
   npx pointsay mcp                      let an agent wait for reviews (started by the agent)
 
   --port <number>       where the page appears (4747, or the next free one)
+  --address <url>       where your browser finds pointsay, when it runs on another computer behind https
   --language <code>     what you speak, such as en, no or de (found out by itself)
   --model <name>        tiny, base or small: faster or more exact (base)
   --no-open             do not open the browser
@@ -33,6 +34,7 @@ async function main(): Promise<void> {
     allowPositionals: true,
     options: {
       port: { type: 'string' },
+      address: { type: 'string' },
       language: { type: 'string' },
       model: { type: 'string', default: 'base' },
       'no-open': { type: 'boolean' },
@@ -50,10 +52,13 @@ async function main(): Promise<void> {
 
   if (values.language && !Object.hasOwn(LANGUAGES, values.language)) throw new Error(`--language is one of ${Object.keys(LANGUAGES).sort().join(', ')}`);
 
+  const shown = values.address === undefined ? undefined : readTarget(values.address);
+  if (shown && shown.protocol !== 'https:') throw new Error('--address must start with https:// because browsers give a page on another computer the microphone only then.');
+
   const target = positionals[0] ? readTarget(positionals[0]) : await findDevServer();
   if (!target) throw new Error('No dev server found on this computer. Say where your page is: npx pointsay http://localhost:3000');
 
-  const running = values.port ? undefined : await findSame(target);
+  const running = values.port || shown ? undefined : await findSame(target);
   if (running) {
     const address = running.url + target.pathname + target.search;
     console.log(`\n  ${yellow('●')} ${bold(address)}  ${soft('pointsay already runs for this page. Go on there.')}\n`);
@@ -61,11 +66,11 @@ async function main(): Promise<void> {
     return;
   }
 
-  const settings = { target, model: values.model as ModelName, language: values.language, folder: process.cwd() };
+  const settings = { target, address: shown, model: values.model as ModelName, language: values.language, folder: process.cwd() };
   const server = await listen(settings, values.port);
-  const address = server.url + target.pathname + target.search;
+  const address = (shown?.origin ?? server.url) + target.pathname + target.search;
   console.log(`\n  ${yellow('●')} ${bold(address)}  ${soft(`your page at ${target.origin}, with a button to talk`)}`);
-  console.log(`    ${soft('Press it or')} ${process.platform === 'darwin' ? '⌥S' : 'Alt+S'}${soft(', talk, and click what you mean. Nothing you say leaves this computer.')}\n`);
+  console.log(`    ${soft('Press it or')} ${process.platform === 'darwin' ? '⌥S' : 'Alt+S'}${soft(`, talk, and click what you mean. ${shown ? 'What you say goes only to this computer, over that address.' : 'Nothing you say leaves this computer.'}`)}\n`);
 
   const withdraw = await announce({ url: server.url, target: target.origin, key: server.key, folder: process.cwd(), pid: process.pid, version, started: Date.now() });
   const stop = async () => {
@@ -76,7 +81,8 @@ async function main(): Promise<void> {
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
 
-  if (!values['no-open']) openBrowser(address);
+  if (shown) console.log(`    ${soft(`Point that address at http://127.0.0.1:${server.port} on this computer.`)}\n`);
+  else if (!values['no-open']) openBrowser(address);
   await server.prepare(showProgress).catch(error => {
     // Everything else works, and the next review tries again.
     console.error(`\n    ${error.message}\n    Without the speech model nothing can be written down. It is tried again with the next review.\n`);

@@ -7,16 +7,23 @@ import type { IncomingMessage } from 'node:http';
 
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\]|[a-z0-9.-]+\.localhost)$/i;
 
-export function isOurHost({ headers }: IncomingMessage, port: number): boolean {
+/** @param address where the browser reaches us, if that is not this computer */
+export function isOurHost({ headers }: IncomingMessage, port: number, address?: URL): boolean {
+  if (address && headers.host === address.host) return true;
   const [, name, given] = /^(.*?)(?::(\d+))?$/.exec(headers.host ?? '') ?? [];
   return LOCAL.test(name ?? '') && Number(given ?? 80) === port;
 }
 
+/** Our own address, as the browser that sent this knows it. */
+export function ourOrigin({ headers }: IncomingMessage, address?: URL): string {
+  return address && headers.host === address.host ? address.origin : `http://${headers.host}`;
+}
+
 /** The page behind the proxy, or the dev server's own page with our script in it. */
-export function isOurPage({ headers }: IncomingMessage, target: URL): boolean {
-  const { origin } = headers;
+export function isOurPage(request: IncomingMessage, target: URL, address?: URL): boolean {
+  const { origin } = request.headers;
   if (!origin || !URL.canParse(origin)) return false;
-  if (origin === `http://${headers.host}`) return true;
+  if (origin === ourOrigin(request, address)) return true;
   const from = new URL(origin);
   return from.protocol === target.protocol && from.port === target.port && (from.hostname === target.hostname || (LOCAL.test(from.hostname) && LOCAL.test(target.hostname)));
 }

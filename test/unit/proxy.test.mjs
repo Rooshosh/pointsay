@@ -202,3 +202,24 @@ test('only this computer, only this page, only with the key', async () => {
   assert.equal((await get('/__pointsay/agent/last', { authorization: 'Bearer wrong' })).status, 401);
   assert.equal((await get('/__pointsay/agent/last', { authorization: `Bearer ${pointsay.key}` })).status, 200);
 });
+
+test('behind an https address of another computer: that name is ours, and no other', async () => {
+  const address = new URL('https://dev.example:8443');
+  const remote = await servePointsay(site.url, { address });
+  const ask = (path, headers, options = {}) => get(path, { host: address.host, ...headers }, { port: remote.port, ...options });
+  try {
+    assert.equal((await ask('/plain', PAGE)).status, 200);
+    assert.equal((await ask('/away')).headers.location, 'https://dev.example:8443/plain');
+    assert.match((await ask('/policy', PAGE)).headers['content-security-policy'], /connect-src https:\/\/dev\.example:8443\/__pointsay\//);
+    const status = origin => ask('/__pointsay/api/status', { origin }, { method: 'POST' });
+    assert.equal((await status(address.origin)).status, 200);
+    assert.equal((await status('http://dev.example:8443')).status, 403);
+    assert.equal((await status('https://evil.example')).status, 403);
+    assert.equal((await ask('/plain', { host: 'dev.example' })).status, 403);
+    assert.equal((await ask('/plain', { host: `localhost:${remote.port}` })).status, 200);
+    await ask('/plain', { origin: address.origin });
+    assert.equal(seen.at(-1).headers.origin, site.url.origin);
+  } finally {
+    await remote.close();
+  }
+});

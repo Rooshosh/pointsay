@@ -102,10 +102,12 @@ Proven on 27 December 2026: Whisper base with word times (`onnx-community/whispe
 
 ## Promises
 
-- Sound and page never leave the computer. The only request out is for the model. A test proves it.
+- Sound and page never leave the computer that runs pointsay. The only request out is for the model. A test proves it.
 - What is typed in fields is never recorded. Passwords and field values are left out of the element text too.
 - The local server listens on 127.0.0.1 only, checks Host and Origin, and hands reviews out only to those with its key,
   so another web page cannot read them.
+- For a dev server on another computer there is `--address https://…`: one more name that counts as ours, reached through the person's own tunnel. It still listens on
+  127.0.0.1 only. It must be https, or the browser gives the page no microphone.
 - No telemetry, no account.
 
 ## Done means

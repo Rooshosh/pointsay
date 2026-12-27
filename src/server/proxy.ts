@@ -4,6 +4,7 @@ import https from 'node:https';
 import type { Duplex } from 'node:stream';
 import { pipeline } from 'node:stream';
 import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
+import { ourOrigin } from './access.js';
 import { allowInPolicy, allowMicrophone, requestHeaders, responseHeaders, type Ends } from './headers.js';
 import { Injector } from './inject.js';
 import { waitingPage } from './waiting-page.js';
@@ -19,6 +20,7 @@ export class Proxy {
   constructor(
     private readonly target: URL,
     private readonly nonce: string,
+    private readonly address?: URL,
   ) {
     this.client = target.protocol === 'https:' ? https : http;
     const local = /^(localhost|127\.|\[::1\])/.test(target.hostname);
@@ -100,7 +102,7 @@ export class Proxy {
     // One app may serve several names, such as acme.localhost.
     const name = host.replace(/:\d+$/, '');
     if (name.endsWith('.localhost')) target.hostname = name;
-    return { target, proxy: `http://${host}` };
+    return { target, proxy: ourOrigin(request, this.address) };
   }
 
   private options(request: IncomingMessage, headers: http.OutgoingHttpHeaders): http.RequestOptions {
