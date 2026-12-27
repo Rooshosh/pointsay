@@ -84,6 +84,9 @@ To measure again:
   card here.
 - Sound and pointer agree within about 20 ms in all three browsers.
 - At a page load 15 to 37 ms of sound are lost in Chromium with its simulated microphone. A real one may take longer.
+  Firefox and WebKit did not let sound start again on the new page before somebody touched it, so there everything said
+  until the next click or key is lost; the page asks for that click at once in Firefox and after 1.5 s in WebKit. By their
+  own rules both are easier on pages that use a real microphone. That could not be tried here.
 
 ## Frameworks
 
@@ -107,8 +110,8 @@ source), Solid (no source), monorepos.
 
 ## Weak or missing
 
-- **Real people, real microphones, real Safari: untested.** WebKit here is Playwright's on Linux. Safari asks for the
-  microphone on each page, and may want one more press after a page load; the button says so.
+- **Real people, real microphones, real Safari: untested.** WebKit here is Playwright's on Linux. Safari may ask for
+  the microphone on each page.
 - Permission prompts, Bluetooth headsets (which can be late by 100 ms and more) and noisy rooms: untested.
 - Windows and macOS: unit tests and the installed command run in CI, a whole review does not.
 - A modal `<dialog>` covers the button and the panel. Alt+S still works, and pointing in the dialog does too.

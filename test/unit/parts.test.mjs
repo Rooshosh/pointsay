@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { dropInvented, findInTemplate, findUnheard, readStack, Resampler, Reviews, Segmenter, SourceMap } from '../../.test-build/internals.mjs';
+import { dropInvented, findInTemplate, findUnheard, readStack, Recording, Resampler, Reviews, Segmenter, SourceMap } from '../../.test-build/internals.mjs';
 
 const tone = (seconds, rate, pitch = 440, level = 0.3) => Float32Array.from({ length: seconds * rate }, (_, i) => level * Math.sin((2 * Math.PI * pitch * i) / rate));
 const loudness = sound => Math.sqrt(sound.reduce((sum, sample) => sum + sample * sample, 0) / sound.length);
@@ -46,6 +46,30 @@ test('words made up in silence, and one word over and over, are dropped', () => 
   const speech = Array.from({ length: 200 }, (_, i) => i < 100);
   assert.deepEqual(dropInvented([word('yes', 0.5), word('Thanks', 3.5)], speech).map(({ text }) => text), ['yes']);
   assert.equal(dropInvented(Array.from({ length: 9 }, (_, i) => word('no', i * 0.2)), speech).length, 4);
+});
+
+test('sound that arrives out of order or not at all keeps every word at its time', async () => {
+  const RATE = 16_000;
+  // Stands in for Whisper: one word where the loud part of the sound begins.
+  const speech = {
+    language: async () => 'en',
+    words: async sound => {
+      const start = sound.findIndex(sample => Math.abs(sample) > 0.1) / RATE;
+      return [{ text: 'word', start, end: start + 0.5 }];
+    },
+  };
+  const sound = new Int16Array(RATE * 5);
+  sound.set(tone(0.8, RATE).map(sample => sample * 32767), RATE * 4);
+  const piece = RATE / 4;
+  const pieces = Array.from({ length: 20 }, (_, i) => [i * piece, sound.slice(i * piece, (i + 1) * piece)]);
+  const hear = async order => {
+    const recording = new Recording('1', { url: 'http://localhost/', viewport: {}, languages: ['en'] }, speech);
+    for (const [from, samples] of order) recording.addSound('a', RATE, 1000, from, samples);
+    return (await recording.words()).map(({ start }) => Math.round(start / 20) * 20);
+  };
+  assert.deepEqual(await hear(pieces), [5000]);
+  assert.deepEqual(await hear([pieces[1], pieces[0], ...pieces.slice(3), pieces[2]]), [5000]);
+  assert.deepEqual(await hear([...pieces.slice(0, 5), ...pieces.slice(7)]), [5000]);
 });
 
 test('speech without words is found again', () => {

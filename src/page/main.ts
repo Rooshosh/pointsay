@@ -77,7 +77,7 @@ class Pointsay {
 
   private async toggle(): Promise<void> {
     if (this.state === 'idle' && this.unwritten) await this.writeDown(this.unwritten, Promise.resolve());
-    else if (this.state === 'idle' && read(sessionStorage, RECORDING)) await this.resume();
+    else if (this.state === 'idle' && read(sessionStorage, RECORDING)) await this.resume(SoundSource.open);
     else if (this.state === 'idle') await this.start();
     else if (this.state === 'recording') await this.finish();
   }
@@ -103,7 +103,7 @@ class Pointsay {
   }
 
   /** Goes on with a recording that began on the page before, or shows the review that was open there. */
-  private async resume(): Promise<void> {
+  private async resume(open = SoundSource.reopen): Promise<void> {
     const saved = read(sessionStorage, RECORDING);
     if (!saved) return this.reopen();
     const { recording, began } = JSON.parse(saved);
@@ -112,18 +112,31 @@ class Pointsay {
     const asking = setTimeout(() => this.say('Allow the microphone to go on talking'), 1000);
     try {
       // Before asking anybody anything: every moment here is a word lost.
-      const [sound, status] = await Promise.all([SoundSource.open(), api.status()]);
+      const [sound, status] = await Promise.all([open(), api.status()]);
       if (status.recording === recording) return this.record(sound, recording, began);
       sound.close();
       this.forget();
       this.setState('idle');
       this.say();
-    } catch {
+    } catch (error) {
       this.setState('idle');
-      this.say(`Press here or ${SHORTCUT} to go on talking`);
+      const blocked = (error as Error).name === 'NotAllowedError';
+      this.say(blocked ? `Press here or ${SHORTCUT} to go on talking` : 'Click anywhere to go on talking');
+      if (!blocked) this.resumeOnPress();
     } finally {
       clearTimeout(asking);
     }
+  }
+
+  /** Some browsers make no sound on a new page before somebody has touched it. Any touch will do. */
+  private resumeOnPress(): void {
+    const listening = new AbortController();
+    const go = (event: Event) => {
+      if (event.target === this.host) return; // our button does this by itself
+      listening.abort();
+      if (this.state === 'idle') void this.resume(SoundSource.open);
+    };
+    for (const type of ['mousedown', 'keydown', 'touchend']) addEventListener(type, go, { capture: true, signal: listening.signal });
   }
 
   private record(sound: SoundSource, recording: string, began: number): void {
@@ -152,11 +165,11 @@ class Pointsay {
   private send(last = false): Promise<unknown> {
     const { sound, pointer, recording } = this;
     if (!sound || !pointer) return Promise.resolve();
-    const samples = sound.collect();
+    const heard = sound.collect();
     const gestures = pointer.collect();
     const sent = Promise.all([
-      samples && api.sound(recording, sound.take, sound.rate, sound.began, samples, last),
-      gestures.length > 0 && api.gestures(recording, gestures, last),
+      heard && api.sound(recording, sound, heard.from, heard.samples),
+      gestures.length > 0 && api.gestures(recording, gestures),
     ]);
     sent.catch(error => this.state === 'recording' && !last && this.stopWith(error));
     return sent;

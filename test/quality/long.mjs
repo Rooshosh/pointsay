@@ -22,12 +22,15 @@ for (const review of reviews.filter(({ language }) => language === 'en')) {
 const recording = new Recording('long', { url: 'http://localhost/', viewport: { width: 1, height: 1 }, languages: ['en'] }, speech);
 const began = performance.now();
 let sent = 0;
+let number = 0;
 for (const { id } of chosen) {
   const { rate, samples } = await readWav(join(process.argv[2], `${id}.wav`));
   for (let at = 0; at < samples.length; at += rate / 4) {
     // As fast as somebody talks, since what counts is how much is left to do at the end.
     await new Promise(resolve => setTimeout(resolve, began + (sent += 250) - performance.now()));
-    recording.addSound('take', rate, 0, samples.slice(at, at + rate / 4));
+    const piece = samples.slice(at, at + rate / 4);
+    recording.addSound('take', rate, 0, number, piece);
+    number += piece.length;
   }
 }
 const stopped = performance.now();

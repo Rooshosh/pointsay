@@ -1,7 +1,7 @@
 /** What unit tests look at from the inside. Built into .test-build, never shipped. */
 export { allowInPolicy, allowMicrophone, requestHeaders, responseHeaders } from '../../src/server/headers.js';
 export { findPlace, Injector } from '../../src/server/inject.js';
-export { dropInvented, findUnheard } from '../../src/server/recording.js';
+export { dropInvented, findUnheard, Recording } from '../../src/server/recording.js';
 export { Reviews } from '../../src/server/reviews.js';
 export { SourceMap } from '../../src/server/source-map.js';
 export { findInTemplate } from '../../src/server/sources.js';

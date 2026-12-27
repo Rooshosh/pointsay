@@ -23,7 +23,7 @@ for (const part of only ? [only] : Object.keys(sets)) {
     const start = { url: 'http://localhost/', viewport: { width: 1440, height: 900 }, languages: [...new Set([language, 'en'])] };
     const recording = new Recording(id, start, speech);
     const began = performance.now();
-    for (let at = 0; at < samples.length; at += rate / 4) recording.addSound('take', rate, 0, samples.slice(at, at + rate / 4));
+    for (let at = 0; at < samples.length; at += rate / 4) recording.addSound('take', rate, 0, at, samples.slice(at, at + rate / 4));
     const words = await recording.words();
     heard[id] = words.map(({ text, start, end }) => [text, Math.round(start), Math.round(end)]);
     errors += countErrors(said, words.map(word => word.text));

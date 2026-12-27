@@ -12,19 +12,46 @@ export class SoundSource {
   readonly take = Math.random().toString(36).slice(2, 10);
   private pieces: Int16Array[] = [];
   private count = 0;
-  private stream: MediaStream | undefined;
 
-  private constructor(private readonly context: AudioContext) {}
+  private constructor(
+    private readonly context: AudioContext,
+    private readonly stream: MediaStream,
+  ) {}
 
   /** Call this straight from the key or button press: Safari starts sound only then. */
-  static async open(): Promise<SoundSource> {
-    if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser gives no microphone to this page.');
-    const source = new SoundSource(new AudioContext({ latencyHint: 'interactive' }));
+  static open(): Promise<SoundSource> {
+    // The press counts for what is made at once, not for what is made after the question about the microphone.
+    const context = new AudioContext();
+    void context.resume();
+    return SoundSource.connect(context);
+  }
+
+  /** After a page load there was no press. Browsers then allow sound to a page whose microphone is open already. */
+  static async reopen(): Promise<SoundSource> {
+    const stream = await openMicrophone();
+    // Only Firefox can tell beforehand. The others are given a moment to try.
+    const { getAutoplayPolicy } = navigator as { getAutoplayPolicy?(type: string): string };
+    if (getAutoplayPolicy?.call(navigator, 'audiocontext') === 'disallowed') {
+      stream.getTracks().forEach(track => track.stop());
+      throw new Error('No sound without a press');
+    }
+    return SoundSource.connect(new AudioContext(), stream);
+  }
+
+  private static async connect(context: AudioContext, opened?: MediaStream): Promise<SoundSource> {
+    let stream = opened;
     try {
-      await source.connect();
+      [stream] = await Promise.all([opened ?? openMicrophone(), context.audioWorklet.addModule(url('microphone.js'))]);
+      const source = new SoundSource(context, stream);
+      const node = new AudioWorkletNode(context, 'pointsay-microphone', { numberOfOutputs: 1 });
+      node.port.onmessage = ({ data }) => source.receive(data.samples, data.level);
+      // It is silent, but without a way out some browsers do not run it.
+      context.createMediaStreamSource(stream).connect(node).connect(context.destination);
+      await Promise.race([context.resume(), new Promise((_, reject) => setTimeout(() => reject(new Error('No sound without a press')), 1500))]);
       return source;
     } catch (error) {
-      source.close();
+      stream?.getTracks().forEach(track => track.stop());
+      void context.close().catch(() => {});
       throw error;
     }
   }
@@ -33,8 +60,8 @@ export class SoundSource {
     return this.context.sampleRate;
   }
 
-  /** @returns the sound since the last call */
-  collect(): Int16Array | undefined {
+  /** @returns the sound since the last call, and the number of its first sample */
+  collect(): { from: number; samples: Int16Array } | undefined {
     const { pieces } = this;
     if (!pieces.length) return undefined;
     this.pieces = [];
@@ -44,32 +71,12 @@ export class SoundSource {
       all.set(piece, at);
       at += piece.length;
     }
-    return all;
+    return { from: this.count - all.length, samples: all };
   }
 
   close(): void {
-    this.stream?.getTracks().forEach(track => track.stop());
+    this.stream.getTracks().forEach(track => track.stop());
     void this.context.close().catch(() => {});
-  }
-
-  private async connect(): Promise<void> {
-    const resumed = this.context.resume();
-    const audio = { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true };
-    const [stream] = await Promise.all([
-      navigator.mediaDevices.getUserMedia({ audio }).catch(error => {
-        if (error.name !== 'OverconstrainedError') throw error;
-        return navigator.mediaDevices.getUserMedia({ audio: true });
-      }),
-      this.context.audioWorklet.addModule(url('microphone.js')),
-    ]);
-    this.stream = stream;
-    // After a page load a browser may want a press before there is sound again. With the microphone open, most do not.
-    void this.context.resume();
-    await Promise.race([resumed, new Promise((_, reject) => setTimeout(() => reject(new Error('No sound without a press')), 1500))]);
-    const node = new AudioWorkletNode(this.context, 'pointsay-microphone', { numberOfOutputs: 1 });
-    node.port.onmessage = ({ data }) => this.receive(data.samples, data.level);
-    // It is silent, but without a way out some browsers do not run it.
-    this.context.createMediaStreamSource(stream).connect(node).connect(this.context.destination);
   }
 
   private receive(samples: Int16Array, level: number): void {
@@ -80,4 +87,13 @@ export class SoundSource {
     this.level = Math.min(1, level * 9);
     if (level > 0.004) this.heard = true;
   }
+}
+
+async function openMicrophone(): Promise<MediaStream> {
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser gives no microphone to this page.');
+  const audio = { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+  return navigator.mediaDevices.getUserMedia({ audio }).catch(error => {
+    if (error.name !== 'OverconstrainedError') throw error;
+    return navigator.mediaDevices.getUserMedia({ audio: true });
+  });
 }

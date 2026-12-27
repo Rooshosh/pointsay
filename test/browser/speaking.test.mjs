@@ -38,16 +38,19 @@ inBrowsers(stage => {
     await until(page, 3.4);
     await page.locator('nav a[href="/about"]').click();
     await page.waitForURL('**/about');
-    // Without a real microphone WebKit wants a press before it makes sound again.
-    await page.locator(ui('.recording')).or(page.getByText('Press here')).waitFor();
-    if (!(await page.locator(ui('.recording')).count())) await begin(page);
+    // Firefox and WebKit let sound start again by itself only for a real microphone. With this one they want a press.
+    await page.locator(ui('.recording')).or(page.getByText('Click anywhere')).waitFor();
+    const alone = await page.locator(ui('.recording')).count();
+    if (!alone) await page.locator('.lead').click();
+    await page.locator(ui('.recording')).waitFor();
     await point(page, '.card.bun svg', SAID.bun);
     await until(page, SAID.end);
     await end(page);
     const { marks, tokens } = await readReview(page);
     const found = marks.map(({ target }) => `${target.name} on ${target.page}`);
-    assert.deepEqual(found, ['button.order on /', 'a on /', 'svg on /about'], toText(tokens));
-    assert.match(toText(tokens), /button.*below/is);
+    const all = ['button.order on /', 'a on /', 'svg on /about'];
+    assert.deepEqual(found, all, toText(tokens));
+    assert.match(toText(tokens), alone ? /button.*below/is : /Okay.*below/is);
     await page.context().close();
   });
 

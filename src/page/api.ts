@@ -2,6 +2,7 @@
 import type { Review, SpeechState, Token } from '../shared/types.js';
 import type { Described } from './describe.js';
 import type { GestureKind } from '../shared/types.js';
+import type { SoundSource } from './sound.js';
 
 /** Our script knows where it came from, so it works behind the proxy and with a script tag alike. */
 const base = new URL('/__pointsay/', (document.currentScript as HTMLScriptElement | null)?.src ?? location.href);
@@ -23,8 +24,10 @@ const plainFetch = window.fetch.bind(window);
 
 async function post<T>(path: string, body: BodyInit, keepalive = false): Promise<T> {
   let response: Response;
+  const send = (keepalive: boolean) => plainFetch(url(`api/${path}`), { method: 'POST', body, keepalive, credentials: 'omit' });
   try {
-    response = await plainFetch(url(`api/${path}`), { method: 'POST', body, keepalive, credentials: 'omit' });
+    // Refused when too much is on its way already; then it has to do without.
+    response = await send(keepalive).catch(error => (keepalive ? send(false) : Promise.reject(error)));
   } catch {
     throw new Error('pointsay is not running any more. Start it again in your terminal');
   }
@@ -47,10 +50,12 @@ export const api = {
   start: (input: object) => ask<{ recording: string }>('start', input),
   stop: (recording: string) => ask<{ review: Review; waiting: number }>('stop', { recording }),
   cancel: () => ask('cancel'),
-  gestures: (recording: string, gestures: SentGesture[], last = false) => ask('gestures', { recording, gestures }, last),
-  sound(recording: string, take: string, rate: number, began: number, samples: Int16Array, last = false) {
-    const query = new URLSearchParams({ recording, take, rate: String(rate), began: String(began) });
-    return post(`sound?${query}`, samples.buffer as ArrayBuffer, last);
+  gestures: (recording: string, gestures: SentGesture[]) => ask('gestures', { recording, gestures }, true),
+  sound(recording: string, { take, rate, began }: SoundSource, from: number, samples: Int16Array) {
+    const query = new URLSearchParams({ recording, take, rate: String(rate), began: String(began), from: String(from) });
+    const body = samples.buffer as ArrayBuffer;
+    // Every piece must outlive the page, which may be left at any moment. Browsers allow that for 64 kB at a time.
+    return post(`sound?${query}`, body, body.byteLength < 60_000);
   },
   review: (review: string) => ask<{ review?: Review; waiting: number }>('review', { review }),
   correct: (review: string, tokens: Token[]) => ask<{ review?: Review }>('correct', { review, tokens }),

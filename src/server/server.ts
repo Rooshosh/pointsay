@@ -116,7 +116,8 @@ export class PointsayServer {
     if (action === 'sound') {
       const { searchParams: query } = url;
       const samples = new Int16Array(body.buffer.slice(body.byteOffset, body.byteOffset + body.length - (body.length % 2)));
-      this.current(query.get('recording')).addSound(query.get('take')!, Number(query.get('rate')), Number(query.get('began')), samples);
+      const number = (name: string) => Number(query.get(name));
+      this.current(query.get('recording')).addSound(query.get('take')!, number('rate'), number('began'), number('from'), samples);
       return sendJson(response, 200, {});
     }
     sendJson(response, 200, (await this.act(action, body.length ? JSON.parse(body.toString()) : {})) ?? {});

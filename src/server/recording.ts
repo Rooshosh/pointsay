@@ -15,12 +15,18 @@ export interface RecordingStart {
 /** So much of somebody talking is enough to tell the language. */
 const LANGUAGE_SECONDS = 2.5;
 
+/** Two seconds: what is not there by then will not come. */
+const MOST_EARLY = 8;
+
 /** The sound of one page. A page load ends it and the next page starts another. */
 interface Take {
   resampler: Resampler;
   segmenter: Segmenter;
   /** When its first sample was heard, in milliseconds since 1970. */
   began: number;
+  /** How many samples are through, and pieces that came before their turn, by their first sample. */
+  received: number;
+  early: Map<number, Int16Array>;
   heard: { segment: Segment; words: Promise<Word[]> }[];
 }
 
@@ -42,21 +48,38 @@ export class Recording {
     private readonly fixedLanguage: string | undefined,
   ) {}
 
-  /** @param began the page's best estimate so far of when the first sample of this take was heard */
-  addSound(take: string, rate: number, began: number, samples: Int16Array): void {
+  /**
+   * @param began the page's best estimate so far of when the first sample of this take was heard
+   * @param from the number of the first of these samples: requests may overtake each other or get lost
+   */
+  addSound(name: string, rate: number, began: number, from: number, samples: Int16Array): void {
     this.lastSeen = Date.now();
-    let current = this.takes.get(take);
-    if (!current) {
-      current = { resampler: new Resampler(rate), segmenter: new Segmenter(), began, heard: [] };
-      this.takes.set(take, current);
+    let take = this.takes.get(name);
+    if (!take) {
+      take = { resampler: new Resampler(rate), segmenter: new Segmenter(), began, received: 0, early: new Map(), heard: [] };
+      this.takes.set(name, take);
     }
     // Sound can only be reported late, so the earliest estimate is the best one.
-    current.began = Math.min(current.began, began);
-    const sound = Float32Array.from(samples, sample => sample / 32768);
-    this.hear(current, current.segmenter.push(current.resampler.push(sound)));
+    take.began = Math.min(take.began, began);
+    take.early.set(from, samples);
+    this.takeInOrder(take, take.early.size > MOST_EARLY);
     // Asked as early as possible, so that nobody has to wait for it later.
-    const enough = !this.language && current.segmenter.peek(LANGUAGE_SECONDS);
+    const enough = !this.language && take.segmenter.peek(LANGUAGE_SECONDS);
     if (enough) this.language = this.findLanguage(enough);
+  }
+
+  /** @param giveUp do not wait for what is missing: silence takes its place, so that all later words keep their time */
+  private takeInOrder(take: Take, giveUp: boolean): void {
+    for (const from of [...take.early.keys()].sort((a, b) => a - b)) {
+      if (from > take.received && !giveUp) return;
+      const samples = take.early.get(from)!;
+      take.early.delete(from);
+      if (from < take.received) continue; // it was given up before it came
+      const sound = new Float32Array(from - take.received + samples.length);
+      sound.set(Float32Array.from(samples, sample => sample / 32768), from - take.received);
+      take.received = from + samples.length;
+      this.hear(take, take.segmenter.push(take.resampler.push(sound)));
+    }
   }
 
   addGestures(gestures: Gesture[]): void {
@@ -82,6 +105,7 @@ export class Recording {
   async words(): Promise<Word[]> {
     const words: Word[] = [];
     for (const take of this.takes.values()) {
+      this.takeInOrder(take, true);
       this.hear(take, take.segmenter.finish());
       for (const part of take.heard) {
         // Tried again once: the model may have been out of reach when this was said.
