@@ -29,7 +29,7 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # the newest that Playwright 1.58 knows
     timeout-minutes: 15
     env:
       POINTSAY_MODELS: ${{ github.workspace }}/.models
@@ -50,6 +50,6 @@ jobs:
       - run: sudo apt-get install -y --no-install-recommends pulseaudio
       - run: npx tsc && node scripts/build.mjs --tests
       # The sound plays in real time, so one test at a time on a small machine.
-      - run: test/tools/speakers.sh node --test --test-concurrency=1 test/browser/
+      - run: test/tools/speakers.sh node --test --test-concurrency=1 test/browser/page.test.mjs test/browser/speaking.test.mjs
       - run: node test/quality/replay.mjs held-out
         if: matrix.browser == 'chromium'

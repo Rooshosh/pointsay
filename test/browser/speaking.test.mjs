@@ -1,4 +1,4 @@
-/** Sound in, right marks out, in real browsers.   BROWSERS=chromium,firefox,webkit node --test test/browser/ */
+/** Sound in, right marks out, in real browsers.   BROWSERS=chromium,firefox,webkit node --test test/browser/*.test.mjs */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';

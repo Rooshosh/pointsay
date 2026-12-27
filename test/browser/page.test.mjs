@@ -1,4 +1,4 @@
-/** What the person's page, other pages and agents notice, in real browsers.   BROWSERS=chromium,firefox,webkit node --test test/browser/ */
+/** What the person's page, other pages and agents notice, in real browsers.   BROWSERS=chromium,firefox,webkit node --test test/browser/*.test.mjs */
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import http from 'node:http';

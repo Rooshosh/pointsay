@@ -16,8 +16,8 @@
   ],
   "scripts": {
     "build": "tsc && node scripts/build.mjs",
-    "test": "tsc && node scripts/build.mjs --tests && node --test test/unit/ && node --test --test-concurrency=2 test/browser/",
-    "test:unit": "tsc && node scripts/build.mjs --tests && node --test test/unit/",
+    "test": "tsc && node scripts/build.mjs --tests && node --test test/unit/marks.test.mjs test/unit/parts.test.mjs test/unit/proxy.test.mjsmarks.test.mjs test/unit/parts.test.mjs test/unit/proxy.test.mjs && node --test test/browser/page.test.mjs test/browser/speaking.test.mjs",
+    "test:unit": "tsc && node scripts/build.mjs --tests && node --test test/unit/marks.test.mjs test/unit/parts.test.mjs test/unit/proxy.test.mjs",
     "prepack": "tsc && node scripts/build.mjs"
   },
   "devDependencies": {
