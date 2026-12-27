@@ -4,7 +4,8 @@
  */
 import { RATE } from './resample.js';
 
-const FRAME = RATE / 50; // 20 ms
+/** 20 ms, in samples. */
+export const FRAME = RATE / 50;
 const MIN_SECONDS = 7; // cuts after 3 or 5 s got more words wrong
 const MAX_SECONDS = 26;
 const PAUSE_FRAMES = 20;

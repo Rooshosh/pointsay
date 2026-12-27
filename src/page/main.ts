@@ -74,7 +74,8 @@ class Pointsay {
   }
 
   private async toggle(): Promise<void> {
-    if (this.state === 'idle') await this.start();
+    if (this.state === 'idle' && read(sessionStorage, RECORDING)) await this.resume();
+    else if (this.state === 'idle') await this.start();
     else if (this.state === 'recording') await this.finish();
   }
 
@@ -110,10 +111,10 @@ class Pointsay {
       if (status.recording === recording) return this.record(sound, recording, began);
       sound.close();
       this.forget();
+      this.setState('idle');
     } catch {
       this.setState('idle');
-      this.say('Press to go on talking');
-      this.button.addEventListener('click', () => void this.resume(), { once: true, capture: true });
+      this.say(`Press here or ${SHORTCUT} to go on talking`);
     }
   }
 

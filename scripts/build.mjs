@@ -47,3 +47,7 @@ await Promise.all([
 ]);
 for (const file of ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) await copyFile(join(onnx, file), join('dist', file));
 await chmod('dist/cli.js', 0o755);
+
+if (process.argv.includes('--tests')) {
+  await build({ ...node, entryPoints: ['test/tools/internals.ts'], outfile: '.test-build/internals.mjs' });
+}

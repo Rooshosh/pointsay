@@ -1,0 +1,81 @@
+/** Sound in, right marks out, in real browsers.   BROWSERS=chromium,firefox,webkit node --test test/browser/ */
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { toText } from '../../dist/index.js';
+import { begin, end, inBrowsers, point, readReview, ui, until } from '../tools/stage.mjs';
+
+/** "Okay, so I think we should make this button a lot bigger, and then this heading, that is way too heavy. Can we ..." */
+const SOUND = fileURLToPath(new URL('../sounds/bakery.wav', import.meta.url));
+/** When "this button", "this heading" and "that one" are said, from test/quality/reviews.json. */
+const SAID = { button: 2.44, heading: 3.94, bun: 6.85, end: 9.4 };
+
+inBrowsers(stage => {
+  test('sound in, right marks out, and nothing leaves the computer', async () => {
+    const page = await stage.open({ sound: SOUND });
+    await begin(page);
+    await point(page, '.order', SAID.button);
+    await point(page, 'h1', SAID.heading);
+    await point(page, '.card.bun svg', SAID.bun);
+    await until(page, SAID.end);
+    await end(page);
+    const { marks, tokens } = await readReview(page);
+    assert.deepEqual(marks.map(mark => mark.target.name), ['button.order', 'h1', 'svg'], toText(tokens));
+    assert.match(toText(tokens), /button/i);
+    const strangers = page.requested.filter(url => !url.startsWith(stage.pointsay.url) && !/^(data|blob):/.test(url));
+    assert.deepEqual(strangers, []);
+    await page.context().close();
+  });
+
+  test('a recording goes on over a page load', async () => {
+    const page = await stage.open({ sound: SOUND });
+    await begin(page);
+    await point(page, '.order', SAID.button);
+    await until(page, 3.4);
+    await page.locator('nav a[href="/about"]').click();
+    await page.waitForURL('**/about');
+    // Without a real microphone WebKit wants a press before it makes sound again.
+    await page.locator(ui('.recording')).or(page.getByText('to go on talking')).waitFor();
+    if (!(await page.locator(ui('.recording')).count())) await begin(page);
+    await point(page, '.card.bun svg', SAID.bun);
+    await until(page, SAID.end);
+    await end(page);
+    const { marks, tokens } = await readReview(page);
+    const found = marks.map(({ target }) => `${target.name} on ${target.page}`);
+    assert.deepEqual(found, ['button.order on /', 'a on /', 'svg on /about'], toText(tokens));
+    assert.match(toText(tokens), /button.*below/is);
+    await page.context().close();
+  });
+
+  test('the panel: correct a word, remove a mark, copy', async () => {
+    const page = await stage.open({ sound: SOUND });
+    await begin(page);
+    await page.locator('.order').click();
+    await page.locator('h1').click();
+    await until(page, 3);
+    await end(page);
+    const word = page.locator(ui('.word')).first();
+    const before = await word.textContent();
+    await word.click();
+    await page.keyboard.type('Corrected');
+    await page.keyboard.press('Enter');
+    await page.locator(ui('.thing')).nth(1).hover();
+    await page.getByLabel('Remove mark 2').click();
+    assert.equal(await page.locator(ui('.thing')).count(), 1);
+    assert.equal(await page.locator(ui('.frame')).count(), 1);
+    // The clipboard itself is out of reach in some browsers, so look at what is handed to it.
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => void (window.copied = text) }, configurable: true });
+    });
+    await page.getByText('Copy for your agent').click();
+    await page.getByText('Copied').waitFor();
+    const copied = await page.evaluate(() => window.copied);
+    assert.match(copied, /Corrected/);
+    assert.ok(!copied.includes(before), copied);
+    assert.match(copied, /\[1\] button\.order "Order for tomorrow"/);
+    assert.doesNotMatch(copied, /\[2\]/);
+    const { marks } = await readReview(page);
+    assert.equal(marks.length, 1);
+    await page.context().close();
+  });
+});

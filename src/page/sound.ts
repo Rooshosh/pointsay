@@ -63,7 +63,9 @@ export class SoundSource {
       this.context.audioWorklet.addModule(url('microphone.js')),
     ]);
     this.stream = stream;
-    await resumed;
+    // After a page load a browser may want a press before there is sound again. With the microphone open, most do not.
+    void this.context.resume();
+    await Promise.race([resumed, new Promise((_, reject) => setTimeout(() => reject(new Error('No sound without a press')), 1500))]);
     const node = new AudioWorkletNode(this.context, 'pointsay-microphone', { numberOfOutputs: 1 });
     node.port.onmessage = ({ data }) => this.receive(data.samples, data.level);
     // It is silent, but without a way out some browsers do not run it.

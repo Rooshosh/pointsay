@@ -62,9 +62,11 @@ export class Proxy {
   upgrade(request: IncomingMessage, socket: Duplex, head: Buffer): void {
     const headers = { ...requestHeaders(request.headers, this.ends(request)), connection: 'Upgrade', upgrade: request.headers.upgrade };
     const upstream = this.client.request({ ...this.options(request, headers), agent: false, ...this.trust });
+    let other: Duplex | undefined;
     const close = () => {
       socket.destroy();
       upstream.destroy();
+      other?.destroy();
     };
     socket.on('error', close);
     upstream.on('error', close);
@@ -73,13 +75,16 @@ export class Proxy {
       socket.write(statusLine(answer) + 'connection: close\r\n\r\n');
       pipeline(answer, socket, () => {});
     });
-    upstream.on('upgrade', (answer, other, otherHead) => {
+    upstream.on('upgrade', (answer, upgraded, otherHead) => {
+      other = upgraded;
       socket.write(statusLine(answer) + headerLines(answer) + '\r\n');
       if (otherHead.length) socket.write(otherHead);
       if (head.length) other.write(head);
       other.on('error', close);
       other.on('close', close);
-      socket.on('close', () => other.destroy());
+      // A side that says it is done is gone: WebSockets are never half open.
+      socket.on('end', close);
+      socket.on('close', close);
       socket.pipe(other).pipe(socket);
     });
     upstream.end();

@@ -2,7 +2,7 @@
 import { placeMarks } from '../shared/marks.js';
 import type { Gesture, Review, Word } from '../shared/types.js';
 import { Resampler } from '../speech/resample.js';
-import { Segmenter, type Segment } from '../speech/segments.js';
+import { FRAME, Segmenter, type Segment } from '../speech/segments.js';
 import type { Speech } from './speech.js';
 
 export interface RecordingStart {
@@ -104,8 +104,16 @@ export class Recording {
   /** @returns words with seconds from the start of the take */
   private async transcribe({ sound, start, speech }: Segment): Promise<Word[]> {
     this.language ??= this.findLanguage(sound);
-    const words = await this.speech.words(sound, await this.language);
-    return dropInvented(words, speech).map(word => ({ text: word.text, start: start + word.start, end: start + word.end }));
+    const language = await this.language;
+    const words = dropInvented(await this.speech.words(sound, language), speech);
+    // Whisper now and then stops in the middle. Where somebody talks and there are no words, it has to listen again.
+    for (const { from, to } of findUnheard(words, speech)) {
+      const part = await this.speech.words(sound.slice(from * FRAME, to * FRAME), language);
+      const shifted = part.map(word => ({ text: word.text, start: word.start + from / 50, end: word.end + from / 50 }));
+      words.push(...dropInvented(shifted, speech));
+    }
+    words.sort((a, b) => a.start - b.start);
+    return words.map(word => ({ text: word.text, start: start + word.start, end: start + word.end }));
   }
 
   private findLanguage(sound: Float32Array): Promise<string> {
@@ -124,4 +132,20 @@ export function dropInvented<T extends { text: string; start: number; end: numbe
     const repeated = i >= 4 && [1, 2, 3, 4].every(back => words[i - back].text === word.text);
     return heard && !repeated;
   });
+}
+
+/** Shorter than this it may be a cough, or a word that is a little longer than Whisper thinks. */
+const UNHEARD_FRAMES = 50;
+
+/** @returns stretches, in frames of 20 ms, where somebody talks for a second or more and no word was found */
+export function findUnheard(words: { start: number; end: number }[], speech: boolean[]): { from: number; to: number }[] {
+  const found = [];
+  const edges = [...words.map(word => ({ from: Math.round(word.start * 50), to: Math.round(word.end * 50) })), { from: speech.length, to: speech.length }];
+  let covered = 0;
+  for (const { from, to } of edges) {
+    const talking = speech.slice(covered, from).filter(Boolean).length;
+    if (talking >= UNHEARD_FRAMES) found.push({ from: covered, to: from });
+    covered = Math.max(covered, to);
+  }
+  return found;
 }

@@ -12,6 +12,7 @@ export class Speech {
   private starting: Promise<void> | undefined;
   private readonly waiting = new Map<number, { resolve(value: any): void; reject(error: Error): void }>();
   private lastId = 0;
+  private stopped = false;
 
   constructor(private readonly model: ModelName) {}
 
@@ -34,6 +35,7 @@ export class Speech {
   }
 
   async stop(): Promise<void> {
+    this.stopped = true;
     await this.worker?.terminate();
   }
 
@@ -43,13 +45,14 @@ export class Speech {
     const model = await fetchModel(this.model, directory, (loaded, total) => {
       this.state = { state: 'loading', loaded, total };
     });
+    if (this.stopped) throw new Error('pointsay is stopping');
     const wasmDirectory = new URL('./', import.meta.url).href;
     // More than four threads gained next to nothing, and the person's own dev server needs some too.
     const threads = Math.max(1, Math.min(4, availableParallelism() - 1));
     const worker = new Worker(new URL('./speech-worker.js', import.meta.url), {
       workerData: { directory, model, wasmDirectory, threads },
     });
-    worker.unref();
+    this.worker = worker;
     await new Promise<void>((resolve, reject) => {
       worker.on('error', error => {
         reject(error);
@@ -63,8 +66,8 @@ export class Speech {
         if (message.error) job?.reject(new Error(message.error));
         else job?.resolve(message.result);
       });
+      worker.unref(); // it must not keep the program alive
     });
-    this.worker = worker;
     this.state = { state: 'ready' };
   }
 
