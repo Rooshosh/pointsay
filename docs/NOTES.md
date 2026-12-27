@@ -50,7 +50,9 @@ page nodes instead of meaningful elements, so an upper limit), with `test/qualit
 - 0.63 numbered marks a minute, 1.69 maybes, 2.57 long rests after a long way.
 - Nearly all of those marks came from circling, which was a way of marking then: 0.91 circles a minute, from ordinary
   going back and forth. The strictest rule tried still gave 0.20 a minute and noticed 9 of 80 synthetic people who went
-  over a thing gently. So circling is no way of marking any more. The movement has not been measured again without it.
+  over a thing gently. So circling is no way of marking any more. The same
+  movement on the code without it: 0.00 numbered marks and 1.75 maybes a minute. There are no clicks in it, so no mark is
+  right, and none is what there should be.
 
 ### The set
 
