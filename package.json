@@ -1,0 +1,19 @@
+{
+  "name": "pointsay",
+  "version": "0.1.0",
+  "description": "Talk about your web page while you point at it. Your coding agent gets the words with the exact element behind every \"this\".",
+  "type": "module",
+  "license": "MIT",
+  "author": "Henrik Reusch",
+  "devDependencies": {
+    "@huggingface/transformers": "4.3.2",
+    "@types/node": "^20.0.0",
+    "esbuild": "^0.25.0",
+    "playwright": "1.58.2",
+    "typescript": "^5.9.0"
+  },
+  "overrides": {
+    "onnxruntime-node": "npm:empty-npm-package@1.0.0",
+    "sharp": "npm:empty-npm-package@1.0.0"
+  }
+}

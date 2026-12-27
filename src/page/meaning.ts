@@ -1,0 +1,82 @@
+/** Finds the element a person means when the pointer is somewhere: the nearest one with a meaning of its own. */
+import { parentOf } from './dom.js';
+
+/** Things to press. What is inside them, such as an icon, is hardly ever what somebody talks about. */
+const CONTROL =
+  'a[href], button, input, select, textarea, summary, label, [role=button], [role=link], [role=tab], [role=menuitem], ' +
+  '[role=checkbox], [role=radio], [role=switch], [role=option], [role=slider], [role=combobox], [contenteditable=""], [contenteditable=true]';
+
+const CONTENT =
+  'h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, pre, figcaption, caption, td, th, legend, img, picture, video, ' +
+  'audio, canvas, iframe, svg, hr, progress, meter, [role=img], [role=heading]';
+
+const REGION =
+  'nav, header, footer, main, section, article, aside, form, fieldset, figure, table, ul, ol, dl, dialog, [role=dialog], ' +
+  '[role=navigation], [role=menu], [role=list], [role=region], [role=table], [role=toolbar], [role=tablist]';
+
+const INLINE = new Set(['inline', 'contents', 'ruby']);
+
+/** A picture in a link is a picture, but an icon in a button is the button. */
+const ICON_SIZE = 40;
+
+export function meant(hit: Element): Element {
+  const control = hit.closest(CONTROL);
+  for (let element: Element | undefined = hit; element; element = parentOf(element)) {
+    if (element === document.body || element === document.documentElement) break;
+    if (element === control) return element;
+    if (element instanceof SVGElement && element.localName !== 'svg') continue;
+    if (element.matches(CONTENT)) {
+      if (!control || !isPartOf(element, control)) return element;
+      continue;
+    }
+    if (element.matches(REGION) || isBox(element) || isTextBlock(element)) {
+      if (!control || !isPartOf(element, control)) return element;
+    }
+  }
+  return control ?? document.body;
+}
+
+/**
+ * Is this just how a control looks inside, rather than something in its own right? A link around a whole card holds
+ * several things; a button holds one.
+ */
+function isPartOf(element: Element, control: Element): boolean {
+  if (!control.contains(element)) return false;
+  const inner = element.getBoundingClientRect();
+  const outer = control.getBoundingClientRect();
+  if (inner.width <= ICON_SIZE && inner.height <= ICON_SIZE) return true;
+  if (!control.matches('a[href], label, [role=link], [role=option]')) return true;
+  return outer.height < 72 || !control.querySelector('img, picture, video, h1, h2, h3, h4, h5, h6, p');
+}
+
+/** A box one can see: with a border, a shadow or a background of its own. */
+function isBox(element: Element): boolean {
+  const style = getComputedStyle(element);
+  if (INLINE.has(style.display)) return false;
+  if (style.boxShadow !== 'none' || style.backgroundImage !== 'none') return true;
+  if (parseFloat(style.borderTopWidth) && parseFloat(style.borderLeftWidth) && isVisible(style.borderTopColor)) return true;
+  const parent = parentOf(element);
+  return isVisible(style.backgroundColor) && (!parent || getComputedStyle(parent).backgroundColor !== style.backgroundColor);
+}
+
+const isVisible = (color: string) => color !== 'transparent' && !/^rgba\(.*, 0\)$/.test(color);
+
+/** A div with text directly in it is a paragraph in all but name. */
+function isTextBlock(element: Element): boolean {
+  if (INLINE.has(getComputedStyle(element).display) && !hasBlockSiblings(element)) return false;
+  return [...element.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.textContent!.trim());
+}
+
+/** A span between divs stands on its own; one within a sentence does not. */
+function hasBlockSiblings(element: Element): boolean {
+  const parent = parentOf(element);
+  if (!parent) return false;
+  const display = getComputedStyle(parent).display;
+  return display.includes('flex') || display.includes('grid');
+}
+
+/** Small enough that staying on it means pointing at it. */
+export function isSmall(element: Element): boolean {
+  const { width, height } = element.getBoundingClientRect();
+  return width * height < innerWidth * innerHeight * 0.12;
+}

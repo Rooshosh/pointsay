@@ -1,0 +1,90 @@
+/** What the page, the server and the agent's side say to each other. */
+
+/** One word, in milliseconds since 1970 so that it can be compared with the pointer. */
+export interface Word {
+  text: string;
+  start: number;
+  end: number;
+}
+
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** What is known about an element. Anything unknown is left out. */
+export interface Target {
+  /** The same element keeps the same key for a whole recording. */
+  key: string;
+  tag: string;
+  /** Short name such as `button.order`. */
+  name: string;
+  /** Visible text, never what somebody typed. */
+  text?: string;
+  /** Text the person selected inside it. */
+  selected?: string;
+  path: string;
+  /** In page coordinates. */
+  box: Box;
+  style?: string;
+  source?: Source;
+  page: string;
+}
+
+export interface Source {
+  file: string;
+  line?: number;
+  component?: string;
+}
+
+/** Where a position in served code must first be looked up in its source map. */
+export interface RawSource {
+  /** A file as the framework gave it. */
+  file?: string;
+  line?: number;
+  component?: string;
+  /** Stack frames, innermost first. */
+  frames?: Frame[];
+}
+
+export interface Frame {
+  url: string;
+  line: number;
+  column: number;
+}
+
+export type GestureKind = 'rest' | 'click' | 'selection';
+
+/** The pointer did something on an element. */
+export interface Gesture {
+  kind: GestureKind;
+  start: number;
+  end: number;
+  target: Target;
+}
+
+export interface Mark {
+  number: number;
+  target: Target;
+}
+
+/** A piece of the text: a word, or the number of a mark. */
+export type Token = { word: string } | { mark: number };
+
+export interface Review {
+  id: string;
+  url: string;
+  viewport: { width: number; height: number };
+  seconds: number;
+  language: string;
+  tokens: Token[];
+  marks: Mark[];
+}
+
+export type SpeechState =
+  | { state: 'idle' }
+  | { state: 'loading'; loaded: number; total: number }
+  | { state: 'ready' }
+  | { state: 'failed'; message: string };
