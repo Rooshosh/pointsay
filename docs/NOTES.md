@@ -45,6 +45,9 @@ The number to quote, held out, in a real browser with a simulated microphone and
 | Firefox | 97.6 % | 78.6 % | 92.9 % | 3 |
 | WebKit | 97.6 % | 81.0 % | 95.2 % | 3 |
 
+The Firefox and WebKit rows are from before the last change to how sound is sent (numbered pieces); Chromium was repeated
+after it: 97.6 %, 78.6 %, 95.2 %, 3 too many.
+
 **It is not a clean number.** The very first held-out run gave 92.9 %, 71.4 %, 88.1 % and 19 marks too many. It showed
 three faults in choosing elements (empty background counted as a thing, badges and text in spans did not), which were then
 fixed. The placing of marks was tuned on the tuning part only. A new held-out part would settle it.
@@ -77,10 +80,10 @@ To measure again:
 
 ## Speed
 
-- 55 s of speech at the speed of talking: words complete 1.1 s after stop. Text is made at pauses while the person talks,
+- 55 s of speech at the speed of talking: words complete 1.1 and 1.8 s after stop (two runs). Text is made at pauses while the person talks,
   so only the last piece is left. Up to 6.5 s was seen with three reviews going on at once on a busy computer.
 - Where Whisper runs, 47 s of speech in one go: 11 s in Node with 4 threads, 13 s with one, 19 s in a Chromium or WebKit
-  tab, and not done within 110 s in Firefox. That is why it runs in the local server. WebGPU was not measured: no graphics
+  tab. The one try in Firefox ended without a result after at most 110 s and was not looked into. That is why it runs in the local server. WebGPU was not measured: no graphics
   card here.
 - Sound and pointer agree within about 20 ms in all three browsers.
 - At a page load 15 to 37 ms of sound are lost in Chromium with its simulated microphone. A real one may take longer.
@@ -102,7 +105,7 @@ Small real apps, each run behind the proxy: right file and line for four element
 | Svelte 5, Vite 8 | yes | yes | no | yes |
 | Astro 5 and 7 | yes | yes | no | yes (Astro loads the page again) |
 
-All in Chromium. React 19 and Next.js also in Firefox, fully, and in WebKit, where Next.js gives only the component:
+These runs were also made before that change. All in Chromium. React 19 and Next.js also in Firefox, fully, and in WebKit, where Next.js gives only the component:
 Safari leaves the place out of its stacks for server components and for the outermost element of a component.
 
 Production builds have no traces, so there only the element is known. Not tried: Nuxt, SvelteKit, Remix, Angular (no
@@ -121,4 +124,6 @@ source), Solid (no source), monorepos.
 - A policy in a `<meta>` tag is not changed, only those in headers.
 - Drifting to rest on something while talking about something else makes a mark. It can be removed in the panel.
 - With `--model small` (252 MB) nothing was measured, nor with tiny.
+- The test that nothing leaves the computer watches the page's requests, not those of the server process. In the code, the
+  server asks only the dev server and, for the model, Hugging Face.
 - Reviews are kept in memory only and end with the command.

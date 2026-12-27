@@ -71,7 +71,7 @@ Proven on 27 December 2026: Whisper base with word times (`onnx-community/whispe
   innerHTML and no style attributes, for pages with strict policies.
 - `src/speech`: transformers.js with the WebAssembly build of ONNX Runtime, in a worker thread of the local server, shipped
   inside the package. **Not in the browser, as first planned.** A page may use only one thread unless it is cross-origin
-  isolated: 19 s for 47 s of speech in Chromium, over 110 s in Firefox, against 11 s here. In the server it is also the same
+  isolated: 19 s for 47 s of speech in Chromium and WebKit, against 11 s here. In the server it is also the same
   in every browser, needs nothing from the page's policy, and the model is fetched once per computer and not once per
   browser and port. WebGPU would be faster where there is a graphics card, but needs other and larger model files.
   Text is made at pauses while the person talks, so a minute of speech is ready about a second after stop.
