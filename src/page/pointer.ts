@@ -57,7 +57,7 @@ export class PointerWatch {
     if (!this.at) return;
     const { x, y } = this.at;
     const hit = elementAt(x, y);
-    if (!hit || hit === this.ourselves || !hit.isConnected) return this.finder.leave(time);
+    if (!hit || this.isOurs(hit)) return this.finder.leave(time);
     if (this.lastHit?.hit !== hit) this.lastHit = { hit, meant: meant(hit) };
     if (isBackdrop(this.lastHit.meant)) return this.finder.leave(time);
     this.finder.move(time, x, y, this.lastHit.meant);
@@ -83,9 +83,14 @@ export class PointerWatch {
     this.onRest(rest.target, rest.end - rest.start);
   }
 
+  /** Our own button and panel are not part of the page. */
+  private isOurs(element: Element): boolean {
+    return element === this.ourselves || element.getRootNode() === this.ourselves.shadowRoot;
+  }
+
   private click(event: PointerEvent): void {
     const hit = elementAt(event.clientX, event.clientY);
-    if (!hit || hit === this.ourselves) return;
+    if (!hit || this.isOurs(hit)) return;
     const element = meant(hit);
     const time = (this.pressed = timeOf(event));
     if (isBackdrop(element)) return;

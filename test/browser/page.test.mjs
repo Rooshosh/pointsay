@@ -51,6 +51,21 @@ inBrowsers(stage => {
     await page.context().close();
   });
 
+  test('our own button is no part of the page, and neither is its empty background', async () => {
+    const page = await stage.open();
+    await page.locator(ui('.talk')).click();
+    await page.locator(ui('.recording')).waitFor();
+    await page.locator('h1').click();
+    await page.mouse.click(700, 850);
+    await page.locator(ui('.talk')).hover();
+    await page.waitForTimeout(400);
+    await page.locator(ui('.talk')).click();
+    await page.locator(ui('.panel')).waitFor();
+    const { marks } = await readReview(page);
+    assert.deepEqual(marks.map(mark => mark.target.name), ['h1']);
+    await page.context().close();
+  });
+
   test('the page works as before: links, keys, focus and its own errors', async () => {
     const page = await stage.open();
     await page.evaluate(() => {
