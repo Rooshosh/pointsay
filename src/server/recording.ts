@@ -12,6 +12,9 @@ export interface RecordingStart {
   languages: string[];
 }
 
+/** So much of somebody talking is enough to tell the language. */
+const LANGUAGE_SECONDS = 2.5;
+
 /** The sound of one page. A page load ends it and the next page starts another. */
 interface Take {
   resampler: Resampler;
@@ -51,6 +54,9 @@ export class Recording {
     current.began = Math.min(current.began, began);
     const sound = Float32Array.from(samples, sample => sample / 32768);
     this.hear(current, current.segmenter.push(current.resampler.push(sound)));
+    // Asked as early as possible, so that nobody has to wait for it later.
+    const enough = !this.language && current.segmenter.peek(LANGUAGE_SECONDS);
+    if (enough) this.language = this.findLanguage(enough);
   }
 
   addGestures(gestures: Gesture[]): void {
@@ -65,6 +71,15 @@ export class Recording {
   /** Waits for the last words and puts everything together. */
   async finish(): Promise<Review> {
     this.ended ??= Date.now();
+    const words = await this.words();
+    const { url, viewport } = this.start;
+    const seconds = (this.ended - this.began) / 1000;
+    const language = (await this.language) ?? '';
+    return { id: this.id, url, viewport, seconds, language, ...placeMarks(words, this.gestures) };
+  }
+
+  /** Everything that was said, in order. Nothing may be added after this. */
+  async words(): Promise<Word[]> {
     const words: Word[] = [];
     for (const take of this.takes.values()) {
       this.hear(take, take.segmenter.finish());
@@ -75,11 +90,7 @@ export class Recording {
         }
       }
     }
-    words.sort((a, b) => a.start - b.start);
-    const { url, viewport } = this.start;
-    const seconds = (this.ended - this.began) / 1000;
-    const language = (await this.language) ?? '';
-    return { id: this.id, url, viewport, seconds, language, ...placeMarks(words, this.gestures) };
+    return words.sort((a, b) => a.start - b.start);
   }
 
   private hear(take: Take, segments: Segment[]): void {
@@ -100,7 +111,7 @@ export class Recording {
   private findLanguage(sound: Float32Array): Promise<string> {
     if (this.fixedLanguage) return Promise.resolve(this.fixedLanguage);
     const found = this.speech.language(sound, this.start.languages);
-    found.catch(() => (this.language = undefined));
+    found.catch(() => (this.language = undefined)); // asked again with the next piece
     return found;
   }
 }

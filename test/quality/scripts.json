@@ -1,0 +1,41 @@
+{
+  "about": "What is said, piece by piece. {selector} means that the piece begins with a word that points at that element, and @x,y where in it (0 to 1). The tuning part uses one page and set of voices, the held-out part another.",
+  "tuning": {
+    "page": "shop.html",
+    "reviews": [
+      { "id": "t01", "voice": "libritts:3", "speed": 1.0, "say": "Okay, so I think we should make // {button.order} this button a lot bigger, // and then // {h1} this heading, that is way too heavy. // Can we move // {.card.bun svg} that one down below the names?" },
+      { "id": "t02", "voice": "libritts:11", "speed": 1.15, "say": "I like the page, but // {.lead} this sentence is a bit long. // And // {.card.rye .price} the price here should be larger, // same with // {.card.loaf .price} this one over there." },
+      { "id": "t03", "voice": "libritts:27", "speed": 0.9, "say": "{nav .logo} This name could be a picture instead. // Then // {nav a[href='/about']} this link, I would call it our story, // and // {nav a[href='#order']} that one should be a button." },
+      { "id": "t04", "voice": "alan", "speed": 1.0, "say": "Right, let us begin at the bottom. // {#mail} This field is far too narrow, // and // {.secret} why do we ask for a password here? // Also // {.card.loaf@0.9,0.93} this whole card feels empty." },
+      { "id": "t05", "voice": "alan", "speed": 1.2, "say": "Could you swap // {.card.rye svg} this picture // and // {.card.loaf svg} this picture? // And make // {.card.bun h3} this title bold." },
+      { "id": "t06", "voice": "l2arctic:0", "speed": 1.0, "say": "I want // {button.order} this one in green. // The text up here, // {.lead} this line, please make it shorter. // And remove // {.secret} this." },
+      { "id": "t07", "voice": "l2arctic:4", "speed": 1.0, "say": "When I look at it, // {h1} this title is good, // but // {.card.bun .price} this price is wrong, it should be forty. // Then // {.card.rye h3} this name must be shorter.", "noise": 18 },
+      { "id": "t08", "voice": "l2arctic:10", "speed": 1.0, "say": "The menu, // {nav a[href='/']} here, is too small. // I would put // {nav .logo} this in the middle // and move // {nav a[href='/about']} this to the left side." },
+      { "id": "t09", "voice": "libritts:52", "speed": 1.05, "noise": 14, "say": "So // {.card.rye svg} this brown is much too dark, // take the colour from // {.card.loaf svg} over here instead. // And // {button.order} this should have the same colour as well." },
+      { "id": "t10", "voice": "libritts:120", "speed": 0.85, "say": "There is too much space between // {button.order} this // and // {.card.bun svg} this. // Otherwise it is fine, I am quite happy with the whole thing. // Only // {.card.bun@0.92,0.94} that box could be wider." },
+      { "id": "t11", "voice": "norwegian", "speed": 1.0, "language": "no", "say": "Jeg synes at // {button.order} denne knappen er altfor liten, // og // {h1} den overskriften der er for tung. // Kan vi flytte // {.card.loaf svg} dette bildet ned?" },
+      { "id": "t12", "voice": "norwegian", "speed": 0.9, "language": "no", "say": "Her oppe, // {nav .logo} dette navnet bør være større. // Og // {.card.rye .price} denne prisen er feil, // mens // {.lead} den setningen kan vi ta bort." },
+      { "id": "t13", "voice": "german", "speed": 1.0, "language": "de", "say": "Ich finde, // {button.order} dieser Knopf ist zu klein. // Und // {.card.bun svg} dieses Bild hier sollte heller sein, // aber // {h1} die Überschrift ist gut." },
+      { "id": "t14", "voice": "libritts:200", "speed": 1.3, "say": "Okay quickly, // {.card.rye h3} this is too close to // {.card.rye .price} this, // {.card.bun h3} this too, // and // {.card.loaf h3} this one as well. // Give them some room." }
+    ]
+  },
+  "held-out": {
+    "page": "board.html",
+    "reviews": [
+      { "id": "h01", "voice": "jenny", "speed": 1.0, "say": "Let me start with // {button.new} this button, I would like it on the left. // And // {.search} that field should be wider. // What is // {button.icon} this supposed to be?" },
+      { "id": "h02", "voice": "jenny", "speed": 1.15, "say": "The numbers are nice, but // {.delayed .value} this three should be red. // And // {.income .value} this one needs a sign in front. // Can // {.expected@0.8,0.9} this box go first?" },
+      { "id": "h03", "voice": "libritts:301", "speed": 1.0, "say": "I do not understand // {.traffic svg} this chart at all, there are no numbers on it. // Maybe explain it in // {.help} this text down here. // And call // {.traffic h2} it something else." },
+      { "id": "h04", "voice": "libritts:415", "speed": 0.9, "say": "In the menu, // {.side a[href='#bills']} this should come before // {.side a[href='#crew']} that. // And // {.side .brand} the name up here is too small for me." },
+      { "id": "h05", "voice": "libritts:560", "speed": 1.2, "noise": 15, "say": "See // {.r2 .late} this label, make it stronger. // The time, // {.r2 td:nth-child(3)} here, should be crossed out then. // And // {.r3 td:nth-child(1)} this name is cut off on my phone." },
+      { "id": "h06", "voice": "libritts:702", "speed": 1.05, "say": "Why is // {.top h1} this so large? It takes a lot of room, and nobody reads it anyway. // I would rather have // {.search} this in the middle, // and then // {button.new} this at the far right." },
+      { "id": "h07", "voice": "l2arctic:7", "speed": 1.0, "say": "I think // {.ships h2} this title must be bigger. // Also // {.r1 td:nth-child(2)} this city, please show the country too. // And // {.r1 td:nth-child(4)} this could be green." },
+      { "id": "h08", "voice": "l2arctic:12", "speed": 1.0, "say": "Please change // {button.icon} this icon, // it looks like // {.side a[href='#today']} this one is selected but it is not. // And // {.inside .label} these words are too grey." },
+      { "id": "h09", "voice": "l2arctic:19", "speed": 1.0, "noise": 18, "say": "First, // {.inside .value} this number, is it live? // Then // {.income@0.85,0.9} this card should be hidden for the crew. // And // {.traffic svg} this graph could be smaller." },
+      { "id": "h10", "voice": "l2arctic:21", "speed": 1.0, "say": "The table is good. // But // {.r2 td:nth-child(1)} this ship is not coming today, // so remove it, // and put // {.r3 td:nth-child(1)} that one on top. // Then // {button.new} this must open a form." },
+      { "id": "h11", "voice": "norwegian", "speed": 1.05, "language": "no", "say": "Jeg liker ikke // {.traffic svg} denne grafen, // den er for stor. // Kan // {button.new} den knappen være blå? // Og // {.side a[href='#ships']} dette punktet skal øverst." },
+      { "id": "h12", "voice": "german", "speed": 1.1, "language": "de", "say": "Bitte mach // {.delayed .value} diese Zahl rot, // und // {.search} dieses Feld etwas breiter. // Den Text hier, // {.help} den brauchen wir nicht." },
+      { "id": "h13", "voice": "libritts:840", "speed": 1.3, "say": "Okay so // {.inside .label} this, // {.expected .label} this // and // {.delayed .label} this should all be darker. // And // {.top h1} that should be a greeting." },
+      { "id": "h14", "voice": "libritts:77", "speed": 0.95, "noise": 12, "say": "Mostly this looks right to me, I only have two small things. // {.r1 td:nth-child(3)} This time is in the wrong zone, // and // {.side a[href='#crew']} here the word should be people." }
+    ]
+  }
+}

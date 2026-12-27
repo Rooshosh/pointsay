@@ -5,7 +5,7 @@
 import { RATE } from './resample.js';
 
 const FRAME = RATE / 50; // 20 ms
-const MIN_SECONDS = 7;
+const MIN_SECONDS = 7; // cuts after 3 or 5 s got more words wrong
 const MAX_SECONDS = 26;
 const PAUSE_FRAMES = 20;
 const MARGIN_FRAMES = 15;
@@ -43,6 +43,12 @@ export class Segmenter {
     const segments: Segment[] = [];
     for (let cut = this.findCut(); cut; cut = this.findCut()) segments.push(...this.take(cut));
     return segments;
+  }
+
+  /** What was heard since the last cut, once it holds this many seconds of somebody talking. */
+  peek(seconds: number): Float32Array | undefined {
+    if (this.levels.length < seconds * 50 || this.speech().filter(Boolean).length < seconds * 50) return undefined;
+    return this.samples.slice(0, this.length);
   }
 
   finish(): Segment[] {

@@ -4,7 +4,7 @@ import type { SentGesture } from './api.js';
 import { now, timeOf } from './clock.js';
 import { describe, type Described } from './describe.js';
 import { elementAt } from './dom.js';
-import { isSmall, meant } from './meaning.js';
+import { isBackdrop, isSmall, meant } from './meaning.js';
 
 const FRESH = 2000;
 
@@ -59,6 +59,7 @@ export class PointerWatch {
     const hit = elementAt(x, y);
     if (!hit || hit === this.ourselves || !hit.isConnected) return this.finder.leave(time);
     if (this.lastHit?.hit !== hit) this.lastHit = { hit, meant: meant(hit) };
+    if (isBackdrop(this.lastHit.meant)) return this.finder.leave(time);
     this.finder.move(time, x, y, this.lastHit.meant);
   }
 
@@ -87,6 +88,7 @@ export class PointerWatch {
     if (!hit || hit === this.ourselves) return;
     const element = meant(hit);
     const time = (this.pressed = timeOf(event));
+    if (isBackdrop(element)) return;
     this.gestures.push({ kind: 'click', start: time, end: time, target: this.describe(element, time) });
   }
 

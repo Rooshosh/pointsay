@@ -4,3 +4,5 @@ export { toMarkdown, toText } from './shared/markdown.js';
 export { RestFinder } from './shared/rests.js';
 export { PointsayServer, type Settings } from './server/server.js';
 export type * from './shared/types.js';
+export { Recording } from './server/recording.js';
+export { Speech } from './server/speech.js';

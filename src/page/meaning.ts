@@ -52,7 +52,8 @@ function isPartOf(element: Element, control: Element): boolean {
 /** A box one can see: with a border, a shadow or a background of its own. */
 function isBox(element: Element): boolean {
   const style = getComputedStyle(element);
-  if (INLINE.has(style.display)) return false;
+  // Within a sentence only a badge is a thing of its own.
+  if (INLINE.has(style.display)) return isVisible(style.backgroundColor) && parseFloat(style.paddingLeft) > 0;
   if (style.boxShadow !== 'none' || style.backgroundImage !== 'none') return true;
   if (parseFloat(style.borderTopWidth) && parseFloat(style.borderLeftWidth) && isVisible(style.borderTopColor)) return true;
   const parent = parentOf(element);
@@ -61,10 +62,12 @@ function isBox(element: Element): boolean {
 
 const isVisible = (color: string) => color !== 'transparent' && !/^rgba\(.*, 0\)$/.test(color);
 
-/** A div with text directly in it is a paragraph in all but name. */
+/** A div that holds nothing but text, or text in spans, is a paragraph in all but name. */
 function isTextBlock(element: Element): boolean {
   if (INLINE.has(getComputedStyle(element).display) && !hasBlockSiblings(element)) return false;
-  return [...element.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.textContent!.trim());
+  if (!element.textContent!.trim()) return false;
+  const hasOwnText = [...element.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.textContent!.trim());
+  return hasOwnText || [...element.children].every(child => INLINE.has(getComputedStyle(child).display));
 }
 
 /** A span between divs stands on its own; one within a sentence does not. */
@@ -79,4 +82,11 @@ function hasBlockSiblings(element: Element): boolean {
 export function isSmall(element: Element): boolean {
   const { width, height } = element.getBoundingClientRect();
   return width * height < innerWidth * innerHeight * 0.12;
+}
+
+/** The page itself and what fills most of it. A pointer that rests there rests on nothing. */
+export function isBackdrop(element: Element): boolean {
+  if (element === document.body || element === document.documentElement) return true;
+  const { width, height } = element.getBoundingClientRect();
+  return width * height > innerWidth * innerHeight * 0.6;
 }

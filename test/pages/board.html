@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Harbour, today</title>
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  body { font: 14px/1.45 system-ui, sans-serif; color: #1d2733; background: #eef2f5; display: grid; grid-template-columns: 210px 1fr; min-height: 100vh }
+  .side { background: #14324a; color: #dbe7ef; padding: 24px 16px }
+  .side .brand { font-size: 18px; font-weight: 700; margin-bottom: 28px }
+  .side ul { list-style: none; padding: 0 } .side a { display: block; padding: 10px 12px; border-radius: 6px; color: inherit; text-decoration: none }
+  .side a.on { background: #21506f }
+  .top { display: flex; align-items: center; gap: 12px; padding: 18px 32px; background: #fff; border-bottom: 1px solid #d9e1e7 }
+  .top h1 { font-size: 22px; margin-right: auto }
+  .search { padding: 8px 12px; border: 1px solid #c3ced6; border-radius: 6px; width: 220px; font: inherit }
+  .icon { width: 38px; height: 38px; border: 1px solid #c3ced6; border-radius: 6px; background: #fff; padding: 9px } .icon svg { width: 18px; height: 18px; display: block }
+  .new { background: #0f7a5a; color: #fff; border: 0; border-radius: 6px; padding: 9px 16px; font: 600 14px/20px system-ui }
+  .figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; padding: 26px 32px 0 }
+  .figure { background: #fff; border-radius: 10px; padding: 18px 18px 34px; border: 1px solid #d9e1e7 }
+  .figure .label { color: #617282 } .figure .value { font-size: 30px; font-weight: 700; line-height: 1.3 }
+  .lower { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; padding: 20px 32px }
+  .box { background: #fff; border-radius: 10px; border: 1px solid #d9e1e7; padding: 18px 20px }
+  .box h2 { font-size: 16px; margin-bottom: 12px }
+  table { width: 100%; border-collapse: collapse } th, td { text-align: left; padding: 11px 8px; border-bottom: 1px solid #e6ecf0 } th { color: #617282; font-weight: 500 }
+  .late { background: #ffe1d6; color: #9b3412; border-radius: 99px; padding: 2px 9px }
+  .chart { width: 100%; height: 170px; display: block; background: #f5f8fa } .help { margin-top: 14px; color: #617282 }
+</style>
+</head>
+<body>
+<aside class="side"><div class="brand">Harbour</div><ul>
+  <li><a class="on" href="#today">Today</a></li><li><a href="#ships">Ships</a></li><li><a href="#crew">Crew</a></li><li><a href="#bills">Bills</a></li></ul></aside>
+<div class="right">
+  <div class="top"><h1>Today in the harbour</h1><input class="search" placeholder="Search ships">
+    <button class="icon" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="#1d2733" stroke-width="2"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20h4"/></svg></button>
+    <button class="new"><span>Add a ship</span></button></div>
+  <div class="figures">
+    <div class="figure inside"><div class="label">In harbour</div><div class="value">24</div></div>
+    <div class="figure expected"><div class="label">Expected</div><div class="value">7</div></div>
+    <div class="figure delayed"><div class="label">Delayed</div><div class="value">3</div></div>
+    <div class="figure income"><div class="label">Income today</div><div class="value"><span>€</span><span>18,400</span></div></div>
+  </div>
+  <div class="lower">
+    <div class="box ships"><h2>Next arrivals</h2><table>
+      <tr><th>Ship</th><th>From</th><th>Time</th><th>State</th></tr>
+      <tr class="r1"><td>Havørn</td><td>Bergen</td><td>10:40</td><td>On time</td></tr>
+      <tr class="r2"><td>Clementine</td><td>Hull</td><td>11:15</td><td><span class="late">Late</span></td></tr>
+      <tr class="r3"><td>Nordstjernen</td><td>Aberdeen</td><td>12:05</td><td>On time</td></tr></table></div>
+    <div class="box traffic"><h2>Traffic this week</h2><svg class="chart" role="img" aria-label="Ships per day" viewBox="0 0 300 170" preserveAspectRatio="none"><path d="M0 130 L50 90 L100 110 L150 50 L200 70 L250 30 L300 60" fill="none" stroke="#0f7a5a" stroke-width="3"/></svg><p class="help">Counted at the outer pier.</p></div>
+  </div>
+</div>
+</body>
+</html>

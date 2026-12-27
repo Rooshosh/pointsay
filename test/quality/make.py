@@ -1,0 +1,104 @@
+"""Makes the quality set: speech with known word times, and pointer movements to go with it.
+
+    python -m venv venv && venv/bin/pip install piper-tts
+    venv/bin/python test/quality/make.py VOICES OUT
+
+VOICES holds the Piper voices named below. OUT gets one sound file per review and reviews.json with the answers.
+Every piece of a sentence is spoken by itself, so the moment at which its first word begins is known exactly.
+"""
+import json
+import random
+import sys
+import wave
+from pathlib import Path
+
+import numpy as np
+from piper_tts import PiperVoice, SynthesisConfig
+
+VOICES = {
+    "libritts": "en_US-libritts_r-medium",
+    "l2arctic": "en_US-l2arctic-medium",  # people whose first language is not English
+    "alan": "en_GB-alan-medium",
+    "jenny": "en_GB-jenny_dioco-medium",
+    "norwegian": "no_NO-talesyntese-medium",
+    "german": "de_DE-thorsten-medium",
+}
+RATE = 16_000
+
+
+def resample(sound, rate):
+    count = int(len(sound) * RATE / rate)
+    spectrum = np.fft.rfft(sound)[: count // 2 + 1]
+    return np.fft.irfft(spectrum, count) * count / len(sound)
+
+
+def speak(voice, speaker, speed, text):
+    config = SynthesisConfig(speaker_id=speaker, length_scale=1 / speed)
+    sound = np.concatenate([chunk.audio_float_array for chunk in voice.synthesize(text, config)])
+    loud = np.flatnonzero(np.abs(sound) > 0.02 * np.abs(sound).max())
+    return resample(sound[loud[0] : loud[-1]], voice.config.sample_rate)
+
+
+def pink_noise(random_numbers, count):
+    spectrum = np.fft.rfft(random_numbers.standard_normal(count))
+    noise = np.fft.irfft(spectrum / np.sqrt(np.arange(len(spectrum)) + 1), count)
+    return noise / np.sqrt(np.mean(noise**2))
+
+
+def pointing(dice, word_begins):
+    """When the pointer settles, and how it behaves then. An assumption, since nobody has measured this for talk about
+    web pages: most people arrive a little before the word, some with it, a few after it."""
+    kind = dice.random()
+    if kind < 0.6:
+        settles = word_begins - dice.uniform(0.05, 0.5)
+    elif kind < 0.9:
+        settles = word_begins + dice.uniform(-0.05, 0.25)
+    else:
+        settles = word_begins + dice.uniform(0.25, 0.5)
+    how = dice.choices(["still", "wiggle", "underline"], [0.7, 0.15, 0.15])[0]
+    return settles, how
+
+
+def make(review, voices, out):
+    dice = random.Random(review["id"])
+    numbers = np.random.default_rng(dice.randrange(2**32))
+    name, _, speaker = review["voice"].partition(":")
+    pieces = [np.zeros(int(RATE * 0.9))]
+    begins = 0.9
+    words, points = [], []
+    for part in review["say"].split(" // "):
+        selector = None
+        if part.startswith("{"):
+            selector, part = part[1:].split("} ", 1)
+        if selector:
+            selector, _, place = selector.partition("@")
+            x, y = map(float, place.split(",")) if place else (dice.uniform(0.2, 0.8), dice.uniform(0.3, 0.7))
+            settles, how = pointing(dice, begins)
+            points.append({"word": len(words), "begins": round(begins, 3), "selector": selector, "x": round(x, 3), "y": round(y, 3), "settles": round(settles, 3), "how": how})
+        words += part.split()
+        sound = speak(voices[name], int(speaker) if speaker else None, review["speed"], part)
+        pause = dice.uniform(0.5, 1.1) if part[-1] in ".?" else dice.uniform(0.04, 0.22)
+        silence = np.zeros(int(RATE * pause))
+        pieces += [sound * 0.25 / max(0.05, np.abs(sound).max()), silence]
+        begins += (len(sound) + len(silence)) / RATE
+    sound = np.concatenate([*pieces, np.zeros(int(RATE * 0.4))])
+    level = np.sqrt(np.mean(sound[np.abs(sound) > 0.01] ** 2))
+    sound += pink_noise(numbers, len(sound)) * level * 10 ** (-review.get("noise", 40) / 20)
+    with wave.open(str(out / f"{review['id']}.wav"), "wb") as file:
+        file.setnchannels(1)
+        file.setsampwidth(2)
+        file.setframerate(RATE)
+        file.writeframes((np.clip(sound, -1, 1) * 32767).astype("<i2").tobytes())
+    return {**{key: review[key] for key in ("id", "voice")}, "language": review.get("language", "en"), "seconds": round(len(sound) / RATE, 2), "words": words, "points": points}
+
+
+def main():
+    folder, out = Path(sys.argv[1]), Path(sys.argv[2])
+    out.mkdir(parents=True, exist_ok=True)
+    scripts = json.loads((Path(__file__).parent / "scripts.json").read_text())
+    voices = {name: PiperVoice.load(folder / f"{file}.onnx") for name, file in VOICES.items()}
+    made = {part: {"page": scripts[part]["page"], "reviews": [make(review, voices, out) for review in scripts[part]["reviews"]]} for part in ("tuning", "held-out")}
+    (Path(__file__).parent / "reviews.json").write_text(json.dumps(made, ensure_ascii=False, indent=1) + "\n")
+
+
+main()

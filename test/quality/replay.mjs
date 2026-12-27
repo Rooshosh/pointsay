@@ -1,0 +1,97 @@
+/**
+ * Plays pointer movements against words that were heard before (hear.mjs), many performances of each review.
+ * The browser is only asked which element lies where.   node test/quality/replay.mjs [tuning|held-out] [--tune]
+ */
+import { readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
+import { chromium } from 'playwright';
+import { placeMarks, RestFinder, TUNING } from '../../dist/index.js';
+import { buildParts } from '../tools/parts.mjs';
+import { movement } from './movement.mjs';
+import { add, report, score } from './score.mjs';
+
+const PERFORMANCES = 10;
+const load = async name => JSON.parse(await readFile(new URL(name, import.meta.url), 'utf8'));
+
+/** @returns every performance with its gestures, ready for placing marks with any tuning */
+export async function perform(part, performances = PERFORMANCES) {
+  const { page: file, reviews } = (await load('reviews.json'))[part];
+  const heard = await load(`heard-${part}.json`);
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(new URL(`../pages/${file}`, import.meta.url).href);
+    await page.evaluate(await buildParts());
+    const selectors = [...new Set(reviews.flatMap(review => review.points.map(point => point.selector)))];
+    const places = await page.evaluate(
+      selectors =>
+        selectors.map(selector => {
+          const element = document.querySelector(selector);
+          const { x, y, width, height } = element.getBoundingClientRect();
+          return [selector, { x, y, width, height }, window.parts.pathTo(element)];
+        }),
+      selectors,
+    );
+    const boxes = Object.fromEntries(places.map(([selector, box]) => [selector, box]));
+    const wanted = Object.fromEntries(places.map(([selector, , path]) => [selector, path]));
+
+    const all = reviews.flatMap(review => Array.from({ length: performances }, (_, seed) => ({ review, samples: movement(review, boxes, seed) })));
+    const targets = await page.evaluate(
+      runs =>
+        runs.map(run =>
+          run.map(([x, y]) => {
+            const hit = window.parts.elementAt(x, y);
+            const element = hit && window.parts.meant(hit);
+            return element && !window.parts.isBackdrop(element) ? [window.parts.pathTo(element), window.parts.isSmall(element)] : undefined;
+          }),
+        ),
+      all.map(({ samples }) => samples.map(({ x, y }) => [x, y])),
+    );
+    return all.map(({ review, samples }, run) => {
+      const known = new Map();
+      const gestures = [];
+      const finder = new RestFinder(({ start, end, target }) => gestures.push({ kind: 'rest', start, end, target }), target => target.small);
+      samples.forEach(({ time, x, y }, i) => {
+        if (!targets[run][i]) return finder.leave(time * 1000);
+        const [path, small] = targets[run][i];
+        if (!known.has(path)) known.set(path, { key: path, path, page: '/', small });
+        finder.move(time * 1000, x, y, known.get(path));
+      });
+      finder.leave(review.seconds * 1000);
+      const words = heard[review.id].map(([text, start, end]) => ({ text, start, end }));
+      return { review, gestures, words, wanted };
+    });
+  } finally {
+    await browser.close();
+  }
+}
+
+export function measure(performances, tuning = TUNING) {
+  return add(
+    performances.map(({ review, gestures, words, wanted }) => {
+      const { tokens, marks } = placeMarks(words, gestures, tuning);
+      return score(review, tokens, number => marks.find(mark => mark.number === number).target.path, wanted);
+    }),
+  );
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const part = process.argv[2] ?? 'tuning';
+  const performances = await perform(part);
+  const result = measure(performances);
+  console.log(`${part}: ${report(result)}`);
+  if (process.argv.includes('--misses')) console.log(result.misses.join('\n'));
+  if (process.argv.includes('--tune')) {
+    if (part !== 'tuning') throw new Error('Tuning on the held-out part would make its number worthless.');
+    for (const [name, values] of Object.entries({
+      wordsLate: [0, 50, 100, 150, 200],
+      settleFirst: [0, 50, 100, 150, 200, 250],
+      shortestRest: [120, 160, 200, 250, 300, 400],
+      breath: [300, 700, 1200],
+      reach: [400, 550, 700, 900],
+      habit: [0, 1, 2, 3, 4, 6, 8],
+    })) {
+      for (const value of values) console.log(name, value, report(measure(performances, { ...TUNING, [name]: value })));
+    }
+  }
+}
