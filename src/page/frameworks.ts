@@ -64,6 +64,8 @@ export function readStack(stack: unknown): Frame[] {
   if (typeof stack !== 'string') return [];
   const frames: Frame[] = [];
   for (const text of stack.split('\n')) {
+    // From here on it is React that called the component.
+    if (/react[_-]stack[_-]bottom[_-]frame/.test(text)) break;
     const found = /(?:\(|@|at )((?:async )?[a-z-]+:\/\/.*?):(\d+):(\d+)\)?$/.exec(text.trim());
     if (found) frames.push({ url: found[1], line: Number(found[2]), column: Number(found[3]) });
   }

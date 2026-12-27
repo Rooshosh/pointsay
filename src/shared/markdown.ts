@@ -1,5 +1,5 @@
 /** The review as an agent reads it. Every line costs the agent something, so what is unknown is left out. */
-import type { Mark, Review, Token } from './types.js';
+import type { Mark, Review, Source, Token } from './types.js';
 
 export function toText(tokens: Token[]): string {
   return tokens.map(token => ('word' in token ? token.word : `[${token.mark}]`)).join(' ');
@@ -16,14 +16,17 @@ export function toMarkdown(review: Review): string {
 function describe({ number, target }: Mark, start: string): string {
   const { name, text, selected, source, path, box, style, page } = target;
   const lines = [`[${number}] ${name}${text ? ` ${quote(text)}` : ''}${selected ? `, selected text ${quote(selected)}` : ''}`];
-  if (source) {
-    const line = source.line ? `:${source.line}` : '';
-    lines.push(`${source.file}${line}${source.component ? ` (${source.component})` : ''}`);
-  }
+  if (source) lines.push(sourceText(source));
   const place = `at ${box.x},${box.y}, ${box.width} × ${box.height}`;
   lines.push([path, place, style].filter(Boolean).join('   '));
   if (page !== start) lines.push(`on ${page}`);
   return lines.join('\n    ');
+}
+
+export function sourceText({ file, line, component }: Source): string {
+  const place = file && (line ? `${file}:${line}` : file);
+  if (!place) return `in ${component}`;
+  return component ? `${place} (${component})` : place;
 }
 
 const quote = (text: string) => `"${text.replace(/"/g, "'")}"`;

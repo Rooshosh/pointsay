@@ -35,8 +35,9 @@ export interface Target {
   page: string;
 }
 
+/** Safari sometimes tells only the component. */
 export interface Source {
-  file: string;
+  file?: string;
   line?: number;
   component?: string;
 }

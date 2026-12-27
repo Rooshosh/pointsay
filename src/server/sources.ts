@@ -42,7 +42,7 @@ export class Sources {
       const place = await this.look(frame);
       if (place && !NOT_THEIRS.test(place.file)) return this.source(place.file, place.line, component);
     }
-    return undefined;
+    return component ? { component } : undefined;
   }
 
   /**

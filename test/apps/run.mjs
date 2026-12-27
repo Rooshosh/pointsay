@@ -7,6 +7,7 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import playwright from 'playwright';
+import { sourceText } from '../../dist/index.js';
 import { giveMicrophone } from '../tools/microphone.mjs';
 import { servePointsay } from '../tools/serve.mjs';
 
@@ -63,9 +64,13 @@ try {
     const body = JSON.stringify({ review: sessionStorage['pointsay-review'] });
     return (await (await fetch('/__pointsay/api/review', { method: 'POST', body })).json()).review.marks;
   });
+  if (process.argv.includes('--marks')) console.log(JSON.stringify(marks, null, 1));
   Object.entries(sources).forEach(([selector, wanted], i) => {
     const source = marks[i]?.target.source;
-    const found = source && `${source.file}${source.line ? `:${source.line}` : ''}${source.component ? ` (${source.component})` : ''}`;
+    const found = source && sourceText(source);
+    // Safari leaves frames out of its stacks, so there the component must do.
+    const component = /\((.*)\)/.exec(wanted)?.[1];
+    if (process.env.BROWSER === 'webkit' && found === `in ${component}`) return console.log(`part  source of ${selector}: only ${found}`);
     check(`source of ${selector}: ${found}`, () => assert.equal(found, wanted));
   });
   if (process.argv.includes('--picture')) await page.screenshot({ path: join('work', `${name}.png`) });

@@ -1,5 +1,5 @@
 /** Shows what was said, with the marks in it, and lets the person put it right. */
-import { toMarkdown } from '../shared/markdown.js';
+import { sourceText, toMarkdown } from '../shared/markdown.js';
 import type { Mark, Review, Token } from '../shared/types.js';
 import { h, icon } from './dom.js';
 import type { Pins } from './pins.js';
@@ -85,7 +85,7 @@ export class Panel {
   private thing({ number, target }: Mark): HTMLElement {
     const { source, selected, text } = target;
     const words = selected ?? text;
-    const file = source && `${source.file}${source.line ? `:${source.line}` : ''}`;
+    const file = source && sourceText(source);
     const item = h(
       'li',
       { class: 'thing', 'data-mark': number },
