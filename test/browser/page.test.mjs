@@ -66,6 +66,71 @@ inBrowsers(stage => {
     await page.context().close();
   });
 
+  test('one click marks and does nothing else, a double-click also opens or presses', async () => {
+    const page = await stage.open();
+    await page.evaluate(() => {
+      window.heard = [];
+      for (const type of ['pointerdown', 'mousedown', 'mouseup', 'click']) {
+        addEventListener(type, event => heard.push(type), true);
+        document.addEventListener(type, () => heard.push(type));
+      }
+      const box = document.createElement('label');
+      box.className = 'agree';
+      box.innerHTML = '<input type="checkbox"> I agree';
+      document.querySelector('form').append(box);
+    });
+    await begin(page);
+    await page.locator('.order').click();
+    await page.locator('.agree').click();
+    await page.locator('nav a[href="/about"]').click();
+    await page.getByText('Marked. Double-click opens or presses it').waitFor();
+    assert.equal(await page.locator(ui('.caught')).count(), 3);
+    await page.waitForTimeout(300);
+    assert.equal(new URL(page.url()).pathname, '/');
+    assert.equal(await page.locator('.agree input').isChecked(), false);
+    assert.deepEqual(await page.evaluate(() => heard), []);
+
+    // Keys are not clicks.
+    await page.locator('.agree input').focus();
+    await page.keyboard.press('Space');
+    assert.equal(await page.locator('.agree input').isChecked(), true);
+    await page.waitForTimeout(600);
+    await page.locator('.agree').dblclick();
+    assert.equal(await page.locator('.agree input').isChecked(), false);
+    await end(page);
+    const { marks } = await readReview(page);
+    assert.deepEqual(marks.map(mark => mark.target.name), ['button.order', 'label.agree', 'a']);
+
+    // Afterwards the page is as it was.
+    await page.locator('nav a[href="/about"]').click();
+    await page.waitForURL('**/about');
+    await page.context().close();
+  });
+
+  test('selected text and circling are marks, and resting is not', async () => {
+    const page = await stage.open();
+    await begin(page);
+    const lead = await page.locator('.lead').boundingBox();
+    await page.mouse.move(lead.x + 5, lead.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(lead.x + 120, lead.y + 12, { steps: 5 });
+    await page.mouse.up();
+    const price = await page.locator('.card.rye h3').boundingBox();
+    for (let i = 0; i < 50; i++) {
+      await page.mouse.move(price.x + 40 + 25 * Math.cos(i / 3), price.y + 12 + 8 * Math.sin(i / 3));
+      await page.waitForTimeout(16);
+    }
+    await page.locator('.card.loaf h3').hover();
+    await page.waitForTimeout(1200);
+    assert.equal(await page.locator(ui('.caught')).count(), 2);
+    await end(page);
+    const { marks } = await readReview(page);
+    assert.deepEqual(marks.map(mark => mark.target.name), ['p.lead', 'h3']);
+    assert.match(marks[0].target.selected, /^Baked every/);
+    assert.match(marks[1].target.text, /Dark rye/);
+    await page.context().close();
+  });
+
   test('the page works as before: links, keys, focus and its own errors', async () => {
     const page = await stage.open();
     await page.evaluate(() => {

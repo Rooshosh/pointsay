@@ -72,7 +72,7 @@ export class Panel {
       this.said.append('word' in token ? this.word(token.word, index) : this.pin(token.mark), ' ');
     });
     this.things.replaceChildren(...marks.map(mark => this.thing(mark)));
-    this.things.hidden = !marks.length;
+    if (!marks.length) this.things.append(h('li', { class: 'none' }, 'Nothing marked. While you talk, click what you mean.'));
     this.pins.show(marks);
   }
 

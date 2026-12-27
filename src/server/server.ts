@@ -181,7 +181,7 @@ export class PointsayServer {
   private async finish(recording: Recording): Promise<Review> {
     recording.stopped = true;
     const review = await recording.finish();
-    await this.sources.resolve(review.marks.map(mark => mark.target));
+    await this.sources.resolve([...review.marks, ...review.maybe].map(({ target }) => target));
     if (this.recording === recording) this.recording = undefined;
     this.reviews.add(review);
     this.settings.onReview?.(review);

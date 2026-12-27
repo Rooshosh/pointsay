@@ -59,7 +59,8 @@ export interface Frame {
   column: number;
 }
 
-export type GestureKind = 'rest' | 'click' | 'selection';
+/** All but a rest are done on purpose. */
+export type GestureKind = 'rest' | 'click' | 'circle' | 'selection';
 
 /** The pointer did something on an element. */
 export interface Gesture {
@@ -67,10 +68,18 @@ export interface Gesture {
   start: number;
   end: number;
   target: Target;
+  /** For a rest: how far away the pointer was shortly before, in pixels. */
+  travel?: number;
 }
 
 export interface Mark {
   number: number;
+  target: Target;
+}
+
+/** The pointer rested here while these words were said, which may mean nothing. */
+export interface Maybe {
+  said: string;
   target: Target;
 }
 
@@ -85,6 +94,7 @@ export interface Review {
   language: string;
   tokens: Token[];
   marks: Mark[];
+  maybe: Maybe[];
 }
 
 export type SpeechState =

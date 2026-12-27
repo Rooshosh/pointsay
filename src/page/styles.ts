@@ -84,6 +84,7 @@ kbd { font: 600 11px/1 var(--sans); background: var(--ink-3); border-radius: 4px
 .thing { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; padding: 10px 8px; margin: 0 -8px; border-radius: 10px }
 .thing { position: relative }
 .thing + .thing::before { content: ""; position: absolute; top: 0; left: 8px; right: 8px; height: 1px; background: var(--ink-2) }
+.none { padding: 12px 0 0; color: var(--soft) }
 .thing.lit { background: var(--ink-2) }
 .thing .pin { margin-top: 1px }
 .thing .what { min-width: 0 }
@@ -112,10 +113,17 @@ kbd { font: 600 11px/1 var(--sans); background: var(--ink-3); border-radius: 4px
 .frame .pin { position: absolute; left: -2px; top: -23px; height: 23px; min-width: 23px; box-shadow: 0 0 0 1px rgb(23 21 15 / .55), 0 2px 6px rgb(0 0 0 / .25); animation: pop .35s var(--spring) backwards }
 .frame.below .pin { top: 2px; left: 2px; border-radius: 11px 3px 11px 11px }
 .frame.lit { background: rgb(255 208 46 / .16); box-shadow: 0 0 0 3px var(--yellow), 0 0 0 4px rgb(23 21 15 / .7) }
-.frame.seen { animation: seen .9s ease-out forwards }
-.frame.seen .bubble { position: absolute; left: -2px; top: -16px; width: 14px; height: 14px; box-shadow: 0 0 0 1px rgb(23 21 15 / .55); animation: pop .3s var(--spring) }
+.frame.caught { box-shadow: 0 0 0 2px var(--yellow), 0 0 0 3px rgb(23 21 15 / .4); animation: caught .45s ease-out }
+.frame.caught .bubble { position: absolute; left: -2px; top: -18px; width: 17px; height: 17px; box-shadow: 0 0 0 1px rgb(23 21 15 / .55), 0 2px 6px rgb(0 0 0 / .25); animation: pop .35s var(--spring) }
+.frame.caught.below .bubble { top: 2px; left: 2px }
 @keyframes pop { from { transform: scale(0); transform-origin: 0 100% } }
-@keyframes seen { 60% { opacity: 1 } to { opacity: 0 } }
+@keyframes caught { from { background: rgb(255 208 46 / .5) } }
 
 @media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01s !important; transition-duration: .01s !important } }
 `;
+
+/** For the page itself while somebody talks: the pointer is the bubble, since a click means something else now. */
+const BUBBLE =
+  "%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M2 2h10a10 10 0 1 1-10 10z' " +
+  "fill='%23ffd02e' stroke='%2317150f' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E";
+export const pointingCss = `*, *::before, *::after { cursor: url("data:image/svg+xml,${BUBBLE}") 2 2, crosshair !important }`;

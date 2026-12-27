@@ -1,13 +1,14 @@
 /** The button in the corner, and what happens after it is pressed. */
 import type { Review } from '../shared/types.js';
 import { api, Gone } from './api.js';
+import { ClickGuard } from './clicks.js';
 import { h } from './dom.js';
 import { rememberAttributes } from './frameworks.js';
 import { Panel } from './panel.js';
 import { Pins } from './pins.js';
 import { PointerWatch } from './pointer.js';
 import { SoundSource } from './sound.js';
-import { css } from './styles.js';
+import { css, pointingCss } from './styles.js';
 
 /** Outlives a page load within the site, but not the tab. */
 const RECORDING = 'pointsay-recording';
@@ -34,12 +35,19 @@ class Pointsay {
   private sound: SoundSource | undefined;
   private pointer: PointerWatch | undefined;
   private timer = 0;
-  private lastLoud = 0;
+  /** How much was marked, and when a click was last kept from the page. */
+  private caught = 0;
+  private heldBack = -Infinity;
+  /** Our own button and panel are not part of the page. */
+  private readonly isOurs = (element: Element) => element === this.host || element.getRootNode() === this.host.shadowRoot;
+  private readonly clicks = new ClickGuard(this.isOurs);
+  private readonly pointing = new CSSStyleSheet();
 
   constructor() {
     const root = this.host.attachShadow({ mode: 'open' });
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(css);
+    this.pointing.replaceSync(pointingCss);
     root.adoptedStyleSheets = [sheet];
     root.append(this.pins.root, this.dock);
     if (read(localStorage, SIDE) === 'left') this.dock.classList.add('left');
@@ -143,23 +151,31 @@ class Pointsay {
     this.sound = sound;
     this.recording = recording;
     this.setState('recording');
-    this.pointer = new PointerWatch(this.host, (element, time) => {
-      const talking = performance.now() - this.lastLoud < 1200;
-      if (time > 250 && talking) this.pins.flash(element);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, this.pointing];
+    this.pointer = new PointerWatch(this.clicks, this.isOurs, (element, acts) => {
+      this.pins.catch(element);
+      this.caught++;
+      if (acts) this.heldBack = performance.now();
     });
     const time = h('span', { class: 'time' }, '0:00');
-    const hint = h('span', { class: 'soft' }, '  Talk, and point at what you mean');
+    const hint = h('span', { class: 'soft' });
     this.say(time, hint);
     let ticks = 0;
     this.timer = window.setInterval(() => {
       const seconds = Math.floor((Date.now() - began) / 1000);
       time.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-      if (seconds > 5 && !sound.heard) hint.textContent = '  I hear nothing. Is this the right microphone?';
-      else if (seconds > 8) hint.textContent = `  ${SHORTCUT} when you are done`;
-      if (sound.level > 0.06) this.lastLoud = performance.now();
+      hint.textContent = `  ${this.hint(seconds)}`;
       this.button.style.setProperty('--level', sound.level.toFixed(2));
       if (++ticks % 4 === 0) this.send();
     }, SEND_EVERY / 4);
+  }
+
+  /** The one thing worth knowing at this moment. */
+  private hint(seconds: number): string {
+    if (seconds > 5 && !this.sound?.heard) return 'I hear nothing. Is this the right microphone?';
+    if (performance.now() - this.heldBack < 3000) return 'Marked. Double-click opens or presses it';
+    if (!this.caught || seconds < 6) return 'Talk. Click what you mean';
+    return `${SHORTCUT} when you are done`;
   }
 
   private send(last = false): Promise<unknown> {
@@ -184,7 +200,10 @@ class Pointsay {
 
   private stopListening(): void {
     clearInterval(this.timer);
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== this.pointing);
     this.pointer?.close();
+    this.pins.clear();
+    this.caught = 0;
     this.sound?.close();
   }
 

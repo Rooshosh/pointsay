@@ -1,5 +1,5 @@
 /** The review as an agent reads it. Every line costs the agent something, so what is unknown is left out. */
-import type { Mark, Review, Source, Token } from './types.js';
+import type { Mark, Maybe, Review, Source, Token } from './types.js';
 
 export function toText(tokens: Token[]): string {
   return tokens.map(token => ('word' in token ? token.word : `[${token.mark}]`)).join(' ');
@@ -10,8 +10,18 @@ export function toMarkdown(review: Review): string {
   const head = `# Spoken review of ${review.url} (${width} × ${height}), ${Math.round(review.seconds)} s`;
   const text = wrap(toText(review.tokens) || '(No words were heard.)', 110);
   const start = new URL(review.url).pathname;
-  return [head, text, ...review.marks.map(mark => describe(mark, start))].join('\n\n') + '\n';
+  const maybe = review.maybe.length ? [`${UNCERTAIN} ${review.maybe.map(brief).join('; ')}`] : [];
+  return [head, text, ...review.marks.map(mark => describe(mark, start)), ...maybe].join('\n\n') + '\n';
 }
+
+const UNCERTAIN = 'Not clicked, the pointer only rested here, which often means nothing:';
+
+function brief({ said, target }: Maybe): string {
+  const text = target.text ? ` ${quote(shorten(target.text))}` : '';
+  return `at ${quote(said)} ${target.name}${text} ${target.source ? sourceText(target.source) : target.path}`;
+}
+
+const shorten = (text: string) => (text.length > 30 ? `${text.slice(0, 29).trimEnd()}…` : text);
 
 function describe({ number, target }: Mark, start: string): string {
   const { name, text, selected, source, path, box, style, page } = target;

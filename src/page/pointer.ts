@@ -1,6 +1,7 @@
 /** Watches where the person points, and turns it into gestures on elements. The page notices nothing. */
-import { RestFinder, SHORTEST_REST, type Rest } from '../shared/rests.js';
+import { RestFinder, type Rest } from '../shared/rests.js';
 import type { SentGesture } from './api.js';
+import type { ClickGuard } from './clicks.js';
 import { now, timeOf } from './clock.js';
 import { describe, type Described } from './describe.js';
 import { elementAt } from './dom.js';
@@ -22,15 +23,15 @@ export class PointerWatch {
   private pressed = 0;
   private selected = '';
 
-  /** @param onRest called while the pointer rests on something, for showing that it was noticed */
+  /** @param onCaught called as soon as somebody has marked something, so that it can be shown */
   constructor(
-    private readonly ourselves: Element,
-    private readonly onRest: (element: Element, time: number) => void,
+    private readonly clicks: ClickGuard,
+    private readonly isOurs: (element: Element) => boolean,
+    private readonly onCaught: (element: Element, acts: boolean) => void,
   ) {
     const options = { capture: true, passive: true, signal: this.stop.signal };
     addEventListener('pointermove', event => this.move(event), options);
-    addEventListener('pointerdown', event => this.click(event), options);
-    addEventListener('pointerup', () => setTimeout(() => this.select()), options);
+    clicks.start({ onClick: (event, hit, acts) => this.click(event, hit, acts), onRelease: used => this.select(used) });
     addEventListener('scroll', () => this.scroll(), options);
     document.documentElement.addEventListener('pointerleave', () => this.finder.leave(now()), options);
     this.timer = window.setInterval(() => this.look(), 60);
@@ -45,6 +46,7 @@ export class PointerWatch {
   close(): void {
     this.finder.leave(now());
     this.stop.abort();
+    this.clicks.stop();
     clearInterval(this.timer);
   }
 
@@ -79,42 +81,39 @@ export class PointerWatch {
     }
     const rest = this.finder.current(time);
     if (!rest?.target.isConnected) return;
-    if (rest.end - rest.start >= SHORTEST_REST) this.describe(rest.target, rest.start);
-    this.onRest(rest.target, rest.end - rest.start);
+    this.describe(rest.target, rest.start);
   }
 
-  /** Our own button and panel are not part of the page. */
-  private isOurs(element: Element): boolean {
-    return element === this.ourselves || element.getRootNode() === this.ourselves.shadowRoot;
-  }
-
-  private click(event: PointerEvent): void {
-    const hit = elementAt(event.clientX, event.clientY);
-    if (!hit || this.isOurs(hit)) return;
+  private click(event: PointerEvent, hit: Element, acts: boolean): void {
     const element = meant(hit);
     const time = (this.pressed = timeOf(event));
     if (isBackdrop(element)) return;
     this.gestures.push({ kind: 'click', start: time, end: time, target: this.describe(element, time) });
+    this.onCaught(element, acts);
   }
 
-  private select(): void {
+  /** @param used a double-click that opened something selects its text as well, which says nothing */
+  private select(used: boolean): void {
     const selection = getSelection();
     const text = selection?.toString().trim() ?? '';
     const isNew = text !== this.selected;
     this.selected = text;
-    if (!isNew || !text || !selection?.rangeCount) return;
+    if (used || !isNew || !text || !selection?.rangeCount) return;
     const { commonAncestorContainer: container } = selection.getRangeAt(0);
     const inside = container instanceof Element ? container : container.parentElement;
     if (!inside) return;
-    const target = describe(meant(inside), text);
+    const element = meant(inside);
+    const target = describe(element, text);
     target.key += ` "${text}"`;
     this.gestures.push({ kind: 'selection', start: this.pressed, end: now(), target });
+    this.onCaught(element, false);
   }
 
-  private add({ start, end, target: element }: Rest<Element>): void {
+  private add({ kind, start, end, target: element, travel }: Rest<Element>): void {
     const known = this.seen.get(element);
     if (!known && !element.isConnected) return;
-    this.gestures.push({ kind: 'rest', start, end, target: this.describe(element, start) });
+    this.gestures.push({ kind, start, end, target: this.describe(element, start), travel: Math.round(travel) });
+    if (kind === 'circle') this.onCaught(element, false);
   }
 
   private describe(element: Element, since: number): Described {

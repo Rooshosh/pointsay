@@ -84,9 +84,10 @@ export async function until(page, second) {
   await page.waitForTimeout(Math.max(0, began + second * 1000 - Date.now()));
 }
 
-/** Moves so that the pointer settles at that moment. */
+/** Moves so that the pointer settles at that moment, and clicks. */
 export async function point(page, selector, second) {
   const { x, y, width, height } = await page.locator(selector).first().boundingBox();
   await until(page, second - 0.2);
   await page.mouse.move(x + width / 2, y + height / 2, { steps: 10 });
+  await page.mouse.click(x + width / 2, y + height / 2);
 }

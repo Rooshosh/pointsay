@@ -13,6 +13,7 @@ export interface SentGesture {
   kind: GestureKind;
   start: number;
   end: number;
+  travel?: number;
   target: Described;
 }
 

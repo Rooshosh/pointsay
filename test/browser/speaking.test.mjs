@@ -36,7 +36,7 @@ inBrowsers(stage => {
     await begin(page);
     await point(page, '.order', SAID.button);
     await until(page, 3.4);
-    await page.locator('nav a[href="/about"]').click();
+    await page.locator('nav a[href="/about"]').dblclick();
     await page.waitForURL('**/about');
     // Firefox and WebKit let sound start again by itself only for a real microphone. With this one they want a press.
     await page.locator(ui('.recording')).or(page.getByText('Click anywhere')).waitFor();

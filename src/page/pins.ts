@@ -4,7 +4,8 @@ import { findPath } from './describe.js';
 import { h } from './dom.js';
 
 interface Pin {
-  mark: Mark;
+  /** Not there yet while somebody is still talking. */
+  mark?: Mark;
   frame: HTMLElement;
   element?: Element;
 }
@@ -13,7 +14,6 @@ export class Pins {
   readonly root = h('div', { class: 'over' });
   private pins: Pin[] = [];
   private running = false;
-  private shown: Element | undefined;
 
   show(marks: Mark[]): void {
     this.clear();
@@ -24,10 +24,24 @@ export class Pins {
       this.root.append(frame);
       return { mark, frame };
     });
-    if (this.pins.length && !this.running) {
-      this.running = true;
-      this.follow();
-    }
+    this.start();
+  }
+
+  /** While somebody talks: shows at once that something was marked, and keeps showing it. */
+  catch(element: Element): void {
+    const known = this.pins.find(pin => pin.element === element);
+    known?.frame.remove();
+    const frame = h('div', { class: 'frame caught' }, h('i', { class: 'bubble' }));
+    this.root.append(frame);
+    if (known) known.frame = frame;
+    else this.pins.push({ element, frame });
+    this.start();
+  }
+
+  private start(): void {
+    if (!this.pins.length || this.running) return;
+    this.running = true;
+    this.follow();
   }
 
   clear(): void {
@@ -36,29 +50,15 @@ export class Pins {
   }
 
   light(number: number | undefined): void {
-    for (const { mark, frame } of this.pins) frame.classList.toggle('lit', mark.number === number);
+    for (const { mark, frame } of this.pins) frame.classList.toggle('lit', mark?.number === number);
   }
 
   /** Brings the element into view, if it is on this page. */
   reveal(number: number): void {
-    const element = this.pins.find(pin => pin.mark.number === number)?.element;
+    const element = this.pins.find(pin => pin.mark?.number === number)?.element;
     if (!element) return;
     const { top, bottom } = element.getBoundingClientRect();
     if (top < 0 || bottom > innerHeight) element.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }
-
-  /** While somebody talks: shows for a moment that this was noticed. */
-  flash(element: Element): void {
-    if (element === this.shown) return;
-    this.shown = element;
-    const frame = h('div', { class: 'frame seen' }, h('i', { class: 'bubble' }));
-    place(frame, element);
-    this.root.append(frame);
-    frame.addEventListener('animationend', event => event.target === frame && frame.remove());
-  }
-
-  forgetFlash(): void {
-    this.shown = undefined;
   }
 
   private follow = (): void => {
@@ -67,7 +67,7 @@ export class Pins {
       return;
     }
     for (const pin of this.pins) {
-      if (!pin.element?.isConnected) pin.element = find(pin.mark.target);
+      if (!pin.element?.isConnected) pin.element = pin.mark && find(pin.mark.target);
       pin.frame.hidden = !pin.element || !place(pin.frame, pin.element);
     }
     requestAnimationFrame(this.follow);

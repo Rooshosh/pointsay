@@ -38,28 +38,29 @@ async function perform(browser, pointsay, review) {
     for (let next = 0; next < samples.length; next++) {
       const second = (Date.now() - began) / 1000;
       // A browser that is slow to move catches up with where the hand is by now, and never leaves out where it stops.
-      while (samples[next + 1]?.time <= second) next++;
-      const { time, x, y } = samples[next];
+      while (samples[next + 1]?.time <= second && !samples[next].press) next++;
+      const { time, x, y, press } = samples[next];
       if (time > second) await new Promise(resolve => setTimeout(resolve, (time - second) * 1000));
       await page.mouse.move(x, y);
+      if (press) await page.mouse.click(x, y);
     }
     await new Promise(resolve => setTimeout(resolve, began + review.seconds * 1000 - Date.now()));
     const stopped = Date.now();
     await page.keyboard.press('Alt+s');
     await page.locator('pointsay-ui .panel').waitFor({ timeout: 30_000 });
     const waited = Date.now() - stopped;
-    const { tokens, marks } = await page.evaluate(async () => {
+    const { tokens, marks, maybe } = await page.evaluate(async () => {
       const body = JSON.stringify({ review: sessionStorage['pointsay-review'] });
       return (await (await fetch('/__pointsay/api/review', { method: 'POST', body })).json()).review;
     });
     // Marks and answers are compared as elements, so that the text of a path does not matter.
     const same = await page.evaluate(
       ([paths, selectors]) => paths.map(path => selectors.find(selector => document.querySelector(selector) === document.querySelector(path)) ?? path),
-      [marks.map(mark => mark.target.path), review.points.map(point => point.selector)],
+      [[...marks, ...maybe].map(({ target }) => target.path), review.points.map(point => point.selector)],
     );
     const wanted = Object.fromEntries(review.points.map(({ selector }) => [selector, selector]));
-    const result = score(review, tokens, number => same[marks.findIndex(mark => mark.number === number)], wanted);
-    console.log(review.id, `${result.element}/${result.word}/${result.near} of ${result.points}, ${result.extra} extra, panel after ${waited} ms`);
+    const result = score(review, tokens, number => same[marks.findIndex(mark => mark.number === number)], wanted, same.slice(marks.length));
+    console.log(review.id, `${result.element}/${result.word}/${result.near} of ${result.points}, ${result.wrong} wrong, panel after ${waited} ms`);
     const places = marks.map(({ number, target }) => ({ number, meant: same[marks.findIndex(mark => mark.number === number)], path: target.path, text: target.text }));
     kept.push({ id: review.id, ...result, waited, tokens, marks: places });
     return { ...result, waited };
