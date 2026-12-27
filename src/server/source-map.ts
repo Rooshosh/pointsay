@@ -1,5 +1,7 @@
 /** Just enough of source maps (ECMA-426) to answer one question: which line of which file is this? */
 
+import { readFile } from 'node:fs/promises';
+
 const DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
 interface MapFile {
@@ -79,16 +81,24 @@ function decode(segment: string): number[] {
 
 /** @returns the source map of served code, if it has one */
 export async function readMap(url: URL): Promise<SourceMap | undefined> {
-  const code = await fetchText(url);
-  const place = code?.match(/\/\/[#@] sourceMappingURL=(\S+)\s*(?:\/\/[^\n]*\s*)*$/)?.[1] ?? code?.match(/.*\/\/[#@] sourceMappingURL=(\S+)/s)?.[1];
+  const text = await fetchText(url);
+  if (!text) return undefined;
+  // Next.js has an address that gives the map itself.
+  if (text.startsWith('{')) return new SourceMap(JSON.parse(text), url);
+  const place = text.match(/.*\/\/[#@] sourceMappingURL=(\S+)/s)?.[1];
   if (!place) return undefined;
   const inline = /^data:[^,]*?(;base64)?,(.*)$/s.exec(place);
-  const from = inline ? url : new URL(place, url);
-  const text = inline ? (inline[1] ? Buffer.from(inline[2], 'base64').toString() : decodeURIComponent(inline[2])) : await fetchText(from);
-  return text ? new SourceMap(JSON.parse(text), from) : undefined;
+  if (!inline) {
+    const from = new URL(place, url);
+    const map = await fetchText(from);
+    return map ? new SourceMap(JSON.parse(map), from) : undefined;
+  }
+  const map = inline[1] ? Buffer.from(inline[2], 'base64').toString() : decodeURIComponent(inline[2]);
+  return new SourceMap(JSON.parse(map), url);
 }
 
 export async function fetchText(url: URL): Promise<string | undefined> {
+  if (url.protocol === 'file:') return readFile(url, 'utf8');
   const answer = await fetch(url, { signal: AbortSignal.timeout(5000) });
   return answer.ok ? answer.text() : undefined;
 }

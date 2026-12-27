@@ -4,13 +4,13 @@
  */
 import { existsSync, realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { isAbsolute, join, relative } from 'node:path';
+import { dirname, isAbsolute, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Frame, RawSource, Source, Target } from '../shared/types.js';
 import { fetchText, readMap, type SourceMap } from './source-map.js';
 
 /** Code of the framework itself and of packages is not where anybody wants to look. */
-const NOT_THEIRS = /\/node_modules\/|\/@vite\/|\/@react-refresh|^node:|\(rsc\)\/\.\/node_modules|<anonymous>/;
+const NOT_THEIRS = /(^|\/)node_modules\/|\/@vite\/|\/@react-refresh|^node:|\(rsc\)\/\.\/node_modules|<anonymous>/;
 
 export class Sources {
   private readonly maps = new Map<string, Promise<SourceMap | undefined>>();
@@ -72,30 +72,44 @@ export class Sources {
     return place && { file: this.shorten(place.file), line: place.line };
   }
 
-  /** Only the person's own dev server is ever asked. */
+  /** Only the person's own dev server is ever asked, and only files in their own project are read. */
   private addressOf(text: string): URL | undefined {
-    if (!URL.canParse(text)) return undefined;
-    const url = new URL(text);
+    // Next.js marks what ran on the server and adds a number to tell copies apart.
+    const server = /^(?:about|rsc):\/\/React\/[^/]+\/(.*?)(?:\?\d+)?$/.exec(text)?.[1];
+    const address = server ?? text;
+    if (address.startsWith('webpack-internal:')) return new URL(`/__nextjs_source-map?filename=${encodeURIComponent(address)}`, this.target);
+    if (!URL.canParse(address)) return undefined;
+    const url = new URL(address);
+    if (server && url.protocol === 'file:') return isInside(this.folder, fileURLToPath(url)) ? url : undefined;
     if (!/^https?:$/.test(url.protocol)) return undefined;
     return new URL(url.pathname + url.search, this.target);
   }
 
   /** The path as seen from the project, which is how an agent opens it. */
   private shorten(file: string): string {
-    let path = file.startsWith('file://') ? fileURLToPath(file) : file;
-    path = path.replace(/^https?:\/\/[^/]+/, '').replace(/^webpack:\/\/(?:_N_E)?\/?/, '').replace(/[?#].*$/, '');
-    path = path.replace(/^\/@fs(?=\/)/, '');
+    const path = (file.startsWith('file:') ? fileURLToPath(file) : file)
+      .replace(/^https?:\/\/[^/]+/, '')
+      .replace(/^webpack(?:-internal)?:\/\/(?:_N_E)?\/?(?:\([^)]*\)\/)?/, '')
+      .replace(/^turbopack:\/\/\/(?:\[project\]\/)?/, '')
+      .replace(/^\/@fs(?=\/)/, '')
+      .replace(/[?#].*$/, '')
+      .replace(/^\.\//, '');
     if (isAbsolute(path)) {
-      for (const folder of [this.folder, real(this.folder)]) {
-        const inside = relative(folder, path);
-        if (!inside.startsWith('..') && !isAbsolute(inside)) return inside;
-      }
-      // Vite names files from its own root on.
-      if (existsSync(join(this.folder, path)) || !existsSync(path)) return path.slice(1);
-      return path;
+      for (const folder of [this.folder, real(this.folder)]) if (isInside(folder, path)) return relative(folder, path);
+      if (existsSync(path)) return path;
     }
-    return path.replace(/^\.\//, '');
+    // Build tools name files from a root of their own, which may lie above the project.
+    const loose = path.replace(/^\//, '');
+    for (let root = this.folder; ; root = dirname(root)) {
+      if (existsSync(join(root, loose))) return relative(this.folder, join(root, loose));
+      if (root === dirname(root)) return loose;
+    }
   }
+}
+
+function isInside(folder: string, path: string): boolean {
+  const way = relative(folder, path);
+  return !way.startsWith('..') && !isAbsolute(way);
 }
 
 function real(path: string): string {

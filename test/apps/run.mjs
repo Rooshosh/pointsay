@@ -3,24 +3,28 @@
  *   node test/apps/run.mjs react19-vite        (needs the network for npm; takes a minute)
  */
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { chromium } from 'playwright';
+import playwright from 'playwright';
 import { giveMicrophone } from '../tools/microphone.mjs';
 import { servePointsay } from '../tools/serve.mjs';
 
 const name = process.argv[2];
+// Another way to start the same app, such as: node test/apps/run.mjs next webpack
+const script = process.argv[3]?.replace(/^--.*/, '') || 'dev';
 const folder = join(process.cwd(), 'work', 'apps', name);
-rmSync(folder, { recursive: true, force: true });
+const again = process.argv.includes('--again'); // with what an earlier run kept
+if (!again) rmSync(folder, { recursive: true, force: true });
 mkdirSync(folder, { recursive: true });
 cpSync(new URL(name, import.meta.url), folder, { recursive: true });
 const { url, hot, sources } = JSON.parse(readFileSync(join(folder, 'expected.json'), 'utf8'));
-execFileSync('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], { cwd: folder, stdio: 'ignore' });
+if (!again) execFileSync('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], { cwd: folder, stdio: 'ignore' });
 
-const app = spawn('npm', ['run', 'dev'], { cwd: folder, detached: true, stdio: ['ignore', 'ignore', openSync(join(folder, 'errors.txt'), 'w')], env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', ASTRO_TELEMETRY_DISABLED: '1' } });
+if (await fetch(url).catch(() => undefined)) throw new Error(`Something else answers at ${url}`);
+const app = spawn('npm', ['run', script], { cwd: folder, detached: true, stdio: ['ignore', 'ignore', openSync(join(folder, 'errors.txt'), 'w')], env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', ASTRO_TELEMETRY_DISABLED: '1' } });
 const pointsay = await servePointsay(new URL(url), { folder });
-const browser = await chromium.launch();
+const browser = await playwright[process.env.BROWSER ?? 'chromium'].launch();
 let failed = false;
 const check = (what, run) => {
   try {
@@ -84,6 +88,8 @@ try {
   await browser.close();
   await pointsay.close();
   if (app.exitCode === null) process.kill(-app.pid);
+  // Astro 7 may leave its server running in the background.
+  spawnSync('pkill', ['-f', folder]);
   if (!process.argv.includes('--keep')) rmSync(folder, { recursive: true, force: true });
 }
 process.exit(failed ? 1 : 0);
