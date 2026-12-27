@@ -8,7 +8,8 @@ import { readFile } from 'node:fs/promises';
 export async function giveMicrophone(context, file) {
   const sound = file ? (await readFile(file)).toString('base64') : '';
   await context.addInitScript(sound => {
-    navigator.mediaDevices.getUserMedia = async () => {
+    // On the prototype: WebKit may throw the object itself away and make a new one.
+    MediaDevices.prototype.getUserMedia = async () => {
       const audio = new AudioContext();
       const destination = audio.createMediaStreamDestination();
       if (sound) {

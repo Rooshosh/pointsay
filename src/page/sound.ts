@@ -56,7 +56,10 @@ export class SoundSource {
     const resumed = this.context.resume();
     const audio = { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true };
     const [stream] = await Promise.all([
-      navigator.mediaDevices.getUserMedia({ audio }),
+      navigator.mediaDevices.getUserMedia({ audio }).catch(error => {
+        if (error.name !== 'OverconstrainedError') throw error;
+        return navigator.mediaDevices.getUserMedia({ audio: true });
+      }),
       this.context.audioWorklet.addModule(url('microphone.js')),
     ]);
     this.stream = stream;
