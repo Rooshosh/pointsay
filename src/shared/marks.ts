@@ -1,7 +1,7 @@
 /**
  * Puts the marks between the words. No word lists: "this" is another word in every language, so only time counts.
  *
- * What is done on purpose (a click, a selection, circling) always becomes a mark. A pointer that only rests hardly ever
+ * What is done on purpose (a click or a selection) always becomes a mark. A pointer that only rests hardly ever
  * means anything: people who talk about a page rest it somewhere every other second. So a rest needs good evidence.
  *
  * The numbers here were tuned on the part of the quality set in test/quality that is meant for it.
@@ -185,7 +185,7 @@ function number(words: Word[], placed: { word: number; gesture: Gesture }[]): { 
   return { tokens, marks };
 }
 
-/** Clicks, circles and selections on one element shortly after each other are one gesture. */
+/** Clicks and selections on one element shortly after each other are one gesture. */
 function joinGestures(gestures: Gesture[], gap: number): Gesture[] {
   const joined: Gesture[] = [];
   for (const gesture of [...gestures].sort((a, b) => a.start - b.start)) {

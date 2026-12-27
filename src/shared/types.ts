@@ -60,7 +60,7 @@ export interface Frame {
 }
 
 /** All but a rest are done on purpose. */
-export type GestureKind = 'rest' | 'click' | 'circle' | 'selection';
+export type GestureKind = 'rest' | 'click' | 'selection';
 
 /** The pointer did something on an element. */
 export interface Gesture {

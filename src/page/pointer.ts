@@ -5,12 +5,12 @@ import type { ClickGuard } from './clicks.js';
 import { now, timeOf } from './clock.js';
 import { describe, type Described } from './describe.js';
 import { elementAt } from './dom.js';
-import { isBackdrop, isSmall, meant } from './meaning.js';
+import { isBackdrop, meant } from './meaning.js';
 
 const FRESH = 2000;
 
 export class PointerWatch {
-  private readonly finder = new RestFinder<Element>(rest => this.add(rest), isSmall);
+  private readonly finder = new RestFinder<Element>(rest => this.add(rest));
   private gestures: SentGesture[] = [];
   private at: { x: number; y: number } | undefined;
   private lastHit: { hit: Element; meant: Element } | undefined;
@@ -113,7 +113,6 @@ export class PointerWatch {
     const known = this.seen.get(element);
     if (!known && !element.isConnected) return;
     this.gestures.push({ kind, start, end, target: this.describe(element, start), travel: Math.round(travel) });
-    if (kind === 'circle') this.onCaught(element, false);
   }
 
   private describe(element: Element, since: number): Described {

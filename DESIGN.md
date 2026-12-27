@@ -47,10 +47,12 @@ Proven on 27 December 2026: Whisper base with word times (`onnx-community/whispe
   (quartiles 0.28, 0.43, 0.84 s; one in ten over 2.1 s). Words like "this" and "here" come 8.6 times a minute, nearly half
   of them while the pointer has been still for over 3 s, and a rest is followed by one only 1.3 times as often as chance.
   Making every rest a mark, as first planned, gave 18 marks a minute on that movement.
-- So there are two strengths. **Sure** is what is done on purpose: a click, a selection, or going over one small thing
-  again and again (four times the space and four turns within 2.5 s, since an idle hand goes back and forth too). It always becomes a numbered mark. **Maybe** is a rest of 0.7 s or more after a way of 300 pixels or
-  more. It becomes a mark only at a word that this person also says at their clicks. The best of the others go to the agent
-  in one line that calls them uncertain; the person does not see them. An agent can tell from the words (docs/NOTES.md).
+- So there are two strengths. **Sure** is what is done on purpose: a click or a text selection. It always becomes a
+  numbered mark. **Maybe** is a rest of 0.7 s or more after a way of 300 pixels or more. It becomes a mark only at a word
+  that this person also says at their clicks. The best of the others go to the agent in one line that calls them uncertain;
+  the person does not see them. An agent can tell from the words (docs/NOTES.md).
+- Circling a thing was a sure way too, and is gone: an idle hand went back and forth often enough for 0.9 false circles a
+  minute, and a rule strict enough for 0.2 noticed only 9 of 80 people who circled gently.
 - **A click marks and does not reach the page.** Nobody should lose the page by pointing at a link. The second click of a
   double-click goes through untouched. A double-click and not a key, because it needs no explanation twice, no second hand,
   and Alt, Ctrl and Shift with a click already mean something in every browser and in some window systems. The pointer
@@ -58,13 +60,13 @@ Proven on 27 December 2026: Whisper base with word times (`onnx-community/whispe
 - No word lists. "This" is another word in every language. The mark goes before the word that starts nearest the moment of
   pointing. Time alone finds the exact word in some 40 % of cases. But whatever somebody says while pointing comes back at
   one mark after the other, so a word that is near several marks and hardly anywhere else draws them: some 60 %.
-- All numbers for this are in `TUNING` in `src/shared/marks.ts`; what a rest and a circle are is at the top of
+- All numbers for this are in `TUNING` in `src/shared/marks.ts`; what a rest is stands at the top of
   `src/shared/rests.ts`.
 - The empty page, and what fills most of it, is nothing one can point at.
 - The element is the one a person would mean: from the pointer up to the nearest thing with a meaning of its own (button,
   link, picture, heading, field, badge, a card), not the innermost span. An icon in a button is the button, a picture in a
   linked card is the picture.
-- The same element twice keeps its number. A circle drawn around several things marks what they share (later version).
+- The same element twice keeps its number.
 - The source file: React (18 and 19), Vue, Svelte and Astro leave traces in development builds. Read those; test
   against real small apps, not only made-up pages. React 19 leaves a stack trace, which the server looks up in the source
   map of the dev server. React 18 under Vite counts lines wrongly, and the same map puts that right. Vue has no lines: one

@@ -45,17 +45,12 @@ One person, about four hours of talk about pages, not told to point. The recordi
 So a rest is hardly ever a mark now, and a click always is (DESIGN.md).
 
 The new rules on the same person's movement (one person, not told to point; 171 minutes in which the pointer moved, raw
-page nodes instead of meaningful elements, nothing too large to circle, so an upper limit), with `test/quality/own.mjs`:
+page nodes instead of meaningful elements, so an upper limit), with `test/quality/own.mjs`:
 
-- 0.63 numbered marks a minute, 1.69 maybes, 2.57 long rests after a long way, 0.91 circles.
-- So nearly all false marks were circles: ordinary going back and forth, with 1, 2 and 3 turns at the quartiles, through a
-  space of 73, 150 and 296 px, over a way of 204, 385 and 779 px.
-- A stricter circle, by how often the way is longer than the space: 2.5 times 0.91 a minute, 3 times 0.58, 3.5 times 0.36,
-  4 times 0.25. With four turns or more as well: 0.34, 0.27 and 0.20 for 3, 3.5 and 4 times.
-
-Now it is 4 times and four turns, 0.20 a minute. The price: of the synthetic people who wiggle over a thing for about a
-second, 9 of 80 are still noticed, against more than half before. Whoever goes on for two seconds is. The numbers of the
-held-out set below are from before this change.
+- 0.63 numbered marks a minute, 1.69 maybes, 2.57 long rests after a long way.
+- Nearly all of those marks came from circling, which was a way of marking then: 0.91 circles a minute, from ordinary
+  going back and forth. The strictest rule tried still gave 0.20 a minute and noticed 9 of 80 synthetic people who went
+  over a thing gently. So circling is no way of marking any more. The movement has not been measured again without it.
 
 ### The set
 
@@ -74,13 +69,15 @@ far is a guess, and so is how people point: most click or stop 50 to 500 ms befo
 
 Second held-out set, first and only run of each browser, real browser, simulated microphone and pointer:
 
-| | clicks found | circling found | rests found | exact word | within one word | wrong marks a minute | when nobody points |
+| | clicks found | circling | rests found | exact word | within one word | wrong marks a minute | when nobody points |
 |---|---|---|---|---|---|---|---|
-| Chromium | 95.4 % of 65 | 92.3 % of 13 | 10.3 % of 29 | 54.5 % | 89.6 % | 0.31 | 0 in 2 minutes |
-| Firefox | 95.4 % of 65 | 84.6 % of 13 | 10.3 % of 29 | 52.6 % | 88.2 % | 0.31 | 0 in 2 minutes |
+| Chromium | 95.4 % of 65 | not a way of marking any more | 10.3 % of 29 | 54.5 % | 89.6 % | 0.31 | 0 in 2 minutes |
+| Firefox | 95.4 % of 65 | not a way of marking any more | 10.3 % of 29 | 52.6 % | 88.2 % | 0.31 | 0 in 2 minutes |
 | WebKit | to do | | | | | | |
 
 "Found" means a mark on the right element within four words of the right place. The words are of the marks found.
+The code of these runs still marked circling (12 and 11 of 13 found), so the columns about words count those marks too.
+From now on circling in the set is movement that must give no wrong mark.
 The WebKit run was stopped from outside after 28 of 39 reviews, because the computer was needed for something else. That is
 not a result. It is to be repeated from the start on the same code.
 
@@ -96,7 +93,8 @@ What went wrong with clicks, the same three in both browsers. Repaired since, ou
   is clearly ahead, what was taken for another is written down again, and the panel names the language and lets the
   person choose another, which is remembered. `--language` was there before.
 
-On the tuning part, ten performances of each review (`replay.mjs`): every one of 320 clicks, 0.06 wrong marks a minute.
+On the tuning part, ten performances of each review (`replay.mjs`), before circling went: every one of 320 clicks, 0.06
+wrong marks a minute.
 
 ### Do the uncertain hints help an agent?
 
@@ -188,7 +186,6 @@ source), Solid (no source), monorepos.
 - A sign-in that sends the browser back to the dev server's own address leaves pointsay behind; go back to its address.
 - A policy in a `<meta>` tag is not changed, only those in headers.
 - Somebody who never clicks gets hardly any marks. The panel says what to do.
-- Whether going over a line again and again while reading is taken for circling was not tried on a real person.
 - A click is kept from the page while somebody talks, but only a press with a mouse, pen or finger. A page that acts on
   `touchstart` still gets that.
 - The button covers what is in its corner of the page. It can be dragged to the other side.

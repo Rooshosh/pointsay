@@ -107,7 +107,7 @@ inBrowsers(stage => {
     await page.context().close();
   });
 
-  test('selected text and circling are marks, and resting is not', async () => {
+  test('selected text is a mark, and circling or resting is not', async () => {
     const page = await stage.open();
     await begin(page);
     const lead = await page.locator('.lead').boundingBox();
@@ -122,12 +122,11 @@ inBrowsers(stage => {
     }
     await page.locator('.card.loaf h3').hover();
     await page.waitForTimeout(1200);
-    assert.equal(await page.locator(ui('.caught')).count(), 2);
+    assert.equal(await page.locator(ui('.caught')).count(), 1);
     await end(page);
     const { marks } = await readReview(page);
-    assert.deepEqual(marks.map(mark => mark.target.name), ['p.lead', 'h3']);
+    assert.deepEqual(marks.map(mark => mark.target.name), ['p.lead']);
     assert.match(marks[0].target.selected, /^Baked every/);
-    assert.match(marks[1].target.text, /Dark rye/);
     await page.context().close();
   });
 

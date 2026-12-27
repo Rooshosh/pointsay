@@ -31,7 +31,8 @@ export function align(spoken, heard) {
   return found;
 }
 
-const KINDS = { click: 'click', still: 'rest', wiggle: 'circle', underline: 'circle' };
+/** Wiggling over a thing or along it is no way of marking. Whoever does it means the thing, so a mark there is not wrong. */
+const KINDS = { click: 'click', still: 'rest' };
 const nothing = () => ({
   points: 0,
   element: 0,
@@ -42,7 +43,7 @@ const nothing = () => ({
   /** The same for people who never point. */
   idle: { wrong: 0, minutes: 0 },
   /** For each way to point: how often, and how often found. */
-  kinds: { click: [0, 0], circle: [0, 0], rest: [0, 0] },
+  kinds: { click: [0, 0], rest: [0, 0] },
   /** Rests that were not marked but passed on as a maybe, and all that were passed on. */
   maybe: { right: 0, all: 0 },
   misses: [],
@@ -67,11 +68,15 @@ export function score(review, tokens, pathOf, wanted, maybe = []) {
   const left = [...maybe];
   for (const point of review.points) {
     const kind = result.kinds[KINDS[point.how]];
-    result.points++;
-    kind[0]++;
     const place = places[point.word];
     const near = marks.filter(mark => !mark.used && mark.path === wanted[point.selector] && Math.abs(mark.at - place) <= 4);
     const mark = near.sort((a, b) => Math.abs(a.at - place) - Math.abs(b.at - place))[0];
+    if (!kind) {
+      if (mark) mark.used = true;
+      continue;
+    }
+    result.points++;
+    kind[0]++;
     if (!mark) {
       result.misses.push(`${review.id} ${point.selector} (${point.how}, ${(point.settles - point.begins).toFixed(2)} s)`);
       const passed = left.indexOf(wanted[point.selector]);

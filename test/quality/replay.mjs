@@ -61,7 +61,7 @@ async function performScene(browser, file, scroll, reviews, heard, performances)
         run.map(([x, y]) => {
           const hit = window.parts.elementAt(x, y);
           const element = hit && window.parts.meant(hit);
-          return element && !window.parts.isBackdrop(element) ? [window.parts.pathTo(element), window.parts.isSmall(element)] : undefined;
+          return element && !window.parts.isBackdrop(element) ? window.parts.pathTo(element) : undefined;
         }),
       ),
     all.map(({ samples }) => samples.map(({ x, y }) => [x, y])),
@@ -69,11 +69,11 @@ async function performScene(browser, file, scroll, reviews, heard, performances)
   return all.map(({ review, samples }, run) => {
     const known = new Map();
     const gestures = [];
-    const finder = new RestFinder(rest => gestures.push(rest), target => target.small);
+    const finder = new RestFinder(rest => gestures.push(rest));
     samples.forEach(({ time, x, y, press }, i) => {
       if (!targets[run][i]) return finder.leave(time * 1000);
-      const [path, small] = targets[run][i];
-      if (!known.has(path)) known.set(path, { key: path, path, page: '/', small });
+      const path = targets[run][i];
+      if (!known.has(path)) known.set(path, { key: path, path, page: '/' });
       finder.move(time * 1000, x, y, known.get(path));
       if (press) gestures.push({ kind: 'click', start: time * 1000, end: time * 1000, target: known.get(path) });
     });

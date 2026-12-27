@@ -80,12 +80,6 @@ function hasBlockSiblings(element: Element): boolean {
 
 const FILLS_LINE = /^(block|flex|grid|table|list-item|flow-root)$/;
 
-/** Small enough that staying on it means pointing at it. */
-export function isSmall(element: Element): boolean {
-  const { width, height } = element.getBoundingClientRect();
-  return width * height < innerWidth * innerHeight * 0.12;
-}
-
 /** The page itself and what fills most of it. A pointer that rests there rests on nothing. */
 export function isBackdrop(element: Element): boolean {
   if (element === document.body || element === document.documentElement) return true;

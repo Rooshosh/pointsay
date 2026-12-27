@@ -7,7 +7,7 @@ export { SourceMap } from '../../src/server/source-map.js';
 export { findInTemplate } from '../../src/server/sources.js';
 export { placeMarks } from '../../src/shared/marks.js';
 export { toMarkdown } from '../../src/shared/markdown.js';
-export { countTurns, RestFinder } from '../../src/shared/rests.js';
+export { RestFinder } from '../../src/shared/rests.js';
 export { LanguageFinder } from '../../src/speech/language.js';
 export { Resampler } from '../../src/speech/resample.js';
 export { Segmenter } from '../../src/speech/segments.js';
