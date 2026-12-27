@@ -75,18 +75,19 @@ Second held-out set, first and only run of each browser, real browser, simulated
 |---|---|---|---|---|---|---|---|
 | Chromium | 95.4 % of 65 | not a way of marking any more | 10.3 % of 29 | 54.5 % | 89.6 % | 0.31 | 0 in 2 minutes |
 | Firefox | 95.4 % of 65 | not a way of marking any more | 10.3 % of 29 | 52.6 % | 88.2 % | 0.31 | 0 in 2 minutes |
-| WebKit | to do | | | | | | |
+| WebKit | 95.4 % of 65 | not a way of marking any more | 10.3 % of 29 | 49.4 % | 85.7 % | 0.31 | 0 in 2 minutes |
 
 "Found" means a mark on the right element within four words of the right place. The words are of the marks found.
-The code of these runs still marked circling (12 and 11 of 13 found), so the columns about words count those marks too.
+The code of these runs still marked circling (12, 11 and 12 of 13 found), so the columns about words count those marks too.
 From now on circling in the set is movement that must give no wrong mark.
-The WebKit run was stopped from outside after 28 of 39 reviews, because the computer was needed for something else. That is
-not a result. It is to be repeated from the start on the same code.
+The first try in WebKit was stopped from outside after 28 of 39 reviews, because the computer was needed for something
+else, and is not a result. Nothing was changed because of it: the row above is from one whole run on the same tag. It went
+one review at a time with two threads for Whisper, the other two browsers four at a time with four.
 
 The rests are few on purpose: most people who only rest are not marked but passed on to the agent as uncertain. Of 20 such
-hints in Chromium 12 were right, of 17 in Firefox 11.
+hints in Chromium 12 were right, of 17 in Firefox 11, of 18 in WebKit 11.
 
-What went wrong with clicks, the same three in both browsers. Repaired since, outside the tag, and not measured again yet:
+What went wrong with clicks, three in each browser and nearly the same ones. Repaired since, outside the tag, and not measured again yet:
 
 - Small print below a field (`<small>` after an `<input>`) counted as part of the whole form. An inline element beside blocks
   now stands for itself.
