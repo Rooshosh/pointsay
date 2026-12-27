@@ -17,7 +17,8 @@ export async function giveMicrophone(context, file) {
         const source = audio.createBufferSource();
         source.buffer = await audio.decodeAudioData(bytes.buffer);
         source.connect(destination);
-        await audio.resume();
+        // Not waited for: without a press it may never come, and a real microphone does not depend on it.
+        void audio.resume();
         const now = performance.timeOrigin + performance.now();
         const began = Number(sessionStorage.microphoneBegan ??= now + 100);
         window.microphoneBegan = began;

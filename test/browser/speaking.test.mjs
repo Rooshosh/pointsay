@@ -35,7 +35,7 @@ inBrowsers(stage => {
     await page.locator('nav a[href="/about"]').click();
     await page.waitForURL('**/about');
     // Without a real microphone WebKit wants a press before it makes sound again.
-    await page.locator(ui('.recording')).or(page.getByText('to go on talking')).waitFor();
+    await page.locator(ui('.recording')).or(page.getByText('Press here')).waitFor();
     if (!(await page.locator(ui('.recording')).count())) await begin(page);
     await point(page, '.card.bun svg', SAID.bun);
     await until(page, SAID.end);

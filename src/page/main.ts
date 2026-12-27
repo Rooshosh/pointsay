@@ -104,17 +104,22 @@ class Pointsay {
     const saved = read(sessionStorage, RECORDING);
     if (!saved) return this.reopen();
     const { recording, began } = JSON.parse(saved);
+    this.setState('starting');
+    // Firefox and Safari may ask for the microphone on every page.
+    const asking = setTimeout(() => this.say('Allow the microphone to go on talking'), 1000);
     try {
-      this.setState('starting');
       // Before asking anybody anything: every moment here is a word lost.
       const [sound, status] = await Promise.all([SoundSource.open(), api.status()]);
       if (status.recording === recording) return this.record(sound, recording, began);
       sound.close();
       this.forget();
       this.setState('idle');
+      this.say();
     } catch {
       this.setState('idle');
       this.say(`Press here or ${SHORTCUT} to go on talking`);
+    } finally {
+      clearTimeout(asking);
     }
   }
 
