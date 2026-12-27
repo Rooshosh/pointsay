@@ -171,7 +171,8 @@ source), Solid (no source), monorepos.
   that made the computer busy was often our own: the language was asked after 2.5 s, just before the test leaves the page.
   Now the page sends 16 kHz (32 kB a second) in pieces of half a second, always in the way that outlives the page,
   gestures first, and the language is asked with the first whole piece. A test keeps the page busy for a second and
-  leaves it. What the browser itself has not handed out yet when the page is left is still lost.
+  a half and leaves it. What the browser itself has not handed out yet when the page is left is still
+  lost: about half a second in Firefox on a slow computer.
 - The same lateness once cut off the end of a review in Firefox without any page load. pointsay waited a fixed 0.18 s for
   the last word after stop; now it waits until the sound has come as far as the moment of the press, at most a second.
 
