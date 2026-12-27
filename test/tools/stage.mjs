@@ -68,7 +68,8 @@ export async function begin(page) {
 export async function end(page) {
   await page.keyboard.press('Alt+s');
   const failed = page.locator(ui('.note.bad'));
-  await page.locator(ui('.panel')).or(failed).waitFor({ timeout: 20_000 });
+  // WebKit on GitHub's machines needs up to 20 s for a review in two parts.
+  await page.locator(ui('.panel')).or(failed).waitFor({ timeout: 45_000 });
   if (await failed.count()) throw new Error(`pointsay says: ${await failed.innerText()}`);
 }
 
