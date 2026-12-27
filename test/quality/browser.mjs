@@ -1,8 +1,8 @@
 /**
  * The whole thing, as a person would use it: a real browser with a microphone that plays the review, a real pointer,
- * and the marks in the panel at the end.   node test/quality/browser.mjs SOUNDS [tuning|held-out] [chromium|firefox|webkit]
+ * and the marks in the panel at the end.   node test/quality/browser.mjs SOUNDS [tuning|held-out] [chromium|firefox|webkit] [RESULTS]
  */
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import playwright from 'playwright';
 import { giveMicrophone } from '../tools/microphone.mjs';
@@ -11,18 +11,25 @@ import { movement } from './movement.mjs';
 import { add, report, score } from './score.mjs';
 
 const AT_ONCE = Number(process.env.AT_ONCE ?? 4);
-const [folder, part = 'held-out', name = 'chromium'] = process.argv.slice(2);
+const [folder, part = 'held-out', name = 'chromium', keep] = process.argv.slice(2);
 const sets = JSON.parse(await readFile(new URL('reviews.json', import.meta.url), 'utf8'));
 const { page: file, reviews } = sets[part];
-const site = await servePage(new URL(`../pages/${file}`, import.meta.url));
+const pages = {};
+for (const page of new Set(reviews.map(review => review.page ?? file))) pages[`/${page}`] = await readFile(new URL(`../pages/${page}`, import.meta.url));
+const site = await servePage(undefined, ({ url }, response) => {
+  if (!(url in pages)) return false;
+  response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(pages[url]);
+  return true;
+});
 
 async function perform(browser, pointsay, review) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: { no: 'nb-NO', de: 'de-DE' }[review.language] ?? 'en-US' });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: { no: 'nb-NO', de: 'de-DE', sv: 'sv-SE', fr: 'fr-FR', es: 'es-ES' }[review.language] ?? 'en-US' });
   try {
     await giveMicrophone(context, join(folder, `${review.id}.wav`));
     const page = await context.newPage();
-    await page.goto(pointsay.url);
+    await page.goto(`${pointsay.url}/${review.page ?? file}`);
     await page.locator('pointsay-ui .talk').waitFor();
+    if (review.scroll) await page.evaluate(top => scrollTo({ top, behavior: 'instant' }), review.scroll);
     const boxes = {};
     for (const { selector } of review.points) boxes[selector] = await page.locator(selector).boundingBox();
     await page.keyboard.press('Alt+s');
@@ -53,12 +60,15 @@ async function perform(browser, pointsay, review) {
     const wanted = Object.fromEntries(review.points.map(({ selector }) => [selector, selector]));
     const result = score(review, tokens, number => same[marks.findIndex(mark => mark.number === number)], wanted);
     console.log(review.id, `${result.element}/${result.word}/${result.near} of ${result.points}, ${result.extra} extra, panel after ${waited} ms`);
+    const places = marks.map(({ number, target }) => ({ number, meant: same[marks.findIndex(mark => mark.number === number)], path: target.path, text: target.text }));
+    kept.push({ id: review.id, ...result, waited, tokens, marks: places });
     return { ...result, waited };
   } finally {
     await context.close();
   }
 }
 
+const kept = [];
 const queue = [...reviews];
 const results = [];
 await Promise.all(
@@ -77,5 +87,6 @@ const waits = results.map(({ waited }) => waited).sort((a, b) => a - b);
 console.log(`${part} in ${name}: ${report(result)}`);
 console.log(`From stop to panel: middle ${waits[waits.length >> 1]} ms, longest ${waits.at(-1)} ms, ${AT_ONCE} at once`);
 console.log(result.misses.join('\n'));
+if (keep) await writeFile(keep, JSON.stringify(kept, null, 1));
 site.close();
 process.exit();
