@@ -67,7 +67,9 @@ export async function begin(page) {
 
 export async function end(page) {
   await page.keyboard.press('Alt+s');
-  await page.locator(ui('.panel')).waitFor({ timeout: 20_000 });
+  const failed = page.locator(ui('.note.bad'));
+  await page.locator(ui('.panel')).or(failed).waitFor({ timeout: 20_000 });
+  if (await failed.count()) throw new Error(`pointsay says: ${await failed.innerText()}`);
 }
 
 /** @returns the review that the panel shows */
