@@ -210,7 +210,7 @@ export class PointsayServer {
   }
 }
 
-const known = (language: unknown) => LANGUAGES.find(code => code === language);
+const known = (language: unknown) => Object.keys(LANGUAGES).find(code => code === language);
 
 function sendJson(response: ServerResponse, status: number, value: object): void {
   response.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(value));

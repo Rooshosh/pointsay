@@ -62,11 +62,9 @@ export class Panel {
 
   /** Which language it was taken for, and a way to say that it was another. */
   private languages(): HTMLElement {
-    const name = new Intl.DisplayNames(navigator.languages, { type: 'language', fallback: 'code' });
-    const own = navigator.languages.map(whisperCode).filter(code => LANGUAGES.includes(code));
-    const byName = (a: string, b: string) => name.of(a)!.localeCompare(name.of(b)!);
-    const codes = new Set([...own, ...[...LANGUAGES].sort(byName)]);
-    const option = (code: string) => h('option', { value: code, selected: code === this.review.language }, name.of(code)!);
+    const own = navigator.languages.map(whisperCode).filter(code => code in LANGUAGES);
+    const codes = new Set([...own, ...Object.keys(LANGUAGES)]);
+    const option = (code: string) => h('option', { value: code, selected: code === this.review.language }, LANGUAGES[code]);
     const select = h('select', { class: 'language', 'aria-label': 'Language spoken', title: 'Not what you spoke? Choose it here' }, ...[...codes].map(option));
     if (!this.review.language) select.prepend(h('option', { selected: true }, 'Language'));
     select.addEventListener('change', () => this.actions.onLanguage(select.value));

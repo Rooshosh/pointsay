@@ -48,7 +48,7 @@ async function main(): Promise<void> {
   }
   if (!(values.model! in MODELS)) throw new Error(`--model is one of ${Object.keys(MODELS).join(', ')}`);
 
-  if (values.language && !LANGUAGES.includes(values.language)) throw new Error(`--language is one of ${LANGUAGES.join(', ')}`);
+  if (values.language && !Object.hasOwn(LANGUAGES, values.language)) throw new Error(`--language is one of ${Object.keys(LANGUAGES).sort().join(', ')}`);
 
   const target = positionals[0] ? readTarget(positionals[0]) : await findDevServer();
   if (!target) throw new Error('No dev server found on this computer. Say where your page is: npx pointsay http://localhost:3000');
