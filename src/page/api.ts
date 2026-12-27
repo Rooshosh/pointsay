@@ -15,6 +15,9 @@ export interface SentGesture {
   target: Described;
 }
 
+/** What was asked for does not exist any more, so asking again will not help. */
+export class Gone extends Error {}
+
 // A page may replace fetch, for mocking or logging. Ours should neither show up there nor break by it.
 const plainFetch = window.fetch.bind(window);
 
@@ -23,9 +26,10 @@ async function post<T>(path: string, body: BodyInit, keepalive = false): Promise
   try {
     response = await plainFetch(url(`api/${path}`), { method: 'POST', body, keepalive, credentials: 'omit' });
   } catch {
-    throw new Error('pointsay is not running any more. Start it again in your terminal.');
+    throw new Error('pointsay is not running any more. Start it again in your terminal');
   }
   const answer = await response.json();
+  if (response.status === 410) throw new Gone(answer.error);
   if (!response.ok) throw new Error(answer.error);
   return answer;
 }

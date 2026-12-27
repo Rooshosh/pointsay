@@ -66,7 +66,10 @@ async function main(): Promise<void> {
   process.on('SIGTERM', stop);
 
   if (!values['no-open']) openBrowser(address);
-  await server.prepare(showProgress);
+  await server.prepare(showProgress).catch(error => {
+    // Everything else works, and the next review tries again.
+    console.error(`\n    ${error.message}\n    Without the speech model nothing can be written down. It is tried again with the next review.\n`);
+  });
 }
 
 async function listen(settings: Omit<ConstructorParameters<typeof PointsayServer>[0], 'port' | 'onReview'>, asked?: string): Promise<PointsayServer> {

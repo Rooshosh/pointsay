@@ -1,8 +1,12 @@
 /** Sound in, right marks out, in real browsers.   BROWSERS=chromium,firefox,webkit node --test test/browser/*.test.mjs */
 import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { toText } from '../../dist/index.js';
+import { servePointsay } from '../tools/serve.mjs';
 import { begin, end, inBrowsers, point, readReview, ui, until } from '../tools/stage.mjs';
 
 /** "Okay, so I think we should make this button a lot bigger, and then this heading, that is way too heavy. Can we ..." */
@@ -45,6 +49,33 @@ inBrowsers(stage => {
     assert.deepEqual(found, ['button.order on /', 'a on /', 'svg on /about'], toText(tokens));
     assert.match(toText(tokens), /button.*below/is);
     await page.context().close();
+  });
+
+  test('what was said is not lost when the speech model cannot be fetched at first', async () => {
+    const home = process.env.POINTSAY_MODELS;
+    const empty = await mkdtemp(join(tmpdir(), 'pointsay-'));
+    process.env.POINTSAY_MODELS = empty;
+    process.env.HF_ENDPOINT = 'http://127.0.0.1:9';
+    const offline = await servePointsay(stage.site.url);
+    try {
+      const page = await stage.open({ sound: SOUND, url: offline.url });
+      await begin(page);
+      await point(page, '.order', SAID.button);
+      await until(page, 3.4);
+      await page.keyboard.press('Alt+s');
+      await page.getByText('Press the button to try again').waitFor();
+      if (home) process.env.POINTSAY_MODELS = home;
+      else delete process.env.POINTSAY_MODELS;
+      await page.locator(ui('.talk')).click();
+      await page.locator(ui('.panel')).waitFor({ timeout: 20_000 });
+      assert.match(toText((await readReview(page)).tokens), /button/);
+      await page.context().close();
+    } finally {
+      delete process.env.HF_ENDPOINT;
+      if (home) process.env.POINTSAY_MODELS = home;
+      await offline.close();
+      await rm(empty, { recursive: true, force: true });
+    }
   });
 
   test('the panel: correct a word, remove a mark, copy', async () => {

@@ -27,6 +27,9 @@ export interface Settings {
   onReview?(review: Review): void;
 }
 
+/** Asking again will not help. */
+class Gone extends Error {}
+
 export class PointsayServer {
   readonly key = randomBytes(24).toString('base64url');
   port = 0;
@@ -96,7 +99,7 @@ export class PointsayServer {
       if (path.startsWith('api/')) return await this.answerPage(path.slice(4), url, request, response);
       response.writeHead(404).end();
     } catch (error) {
-      if (!response.headersSent) sendJson(response, 500, { error: (error as Error).message });
+      if (!response.headersSent) sendJson(response, error instanceof Gone ? 410 : 500, { error: (error as Error).message });
       else response.destroy();
     }
   }
@@ -143,7 +146,7 @@ export class PointsayServer {
         return { review: this.reviews.correct(input.review, input.tokens) };
       case 'markdown': {
         const review = this.reviews.get(input.review);
-        if (!review) throw new Error('That review is gone. pointsay was started again.');
+        if (!review) throw new Gone('That review is gone, because pointsay was started again');
         return { markdown: toMarkdown(review) };
       }
       case 'copied':
@@ -170,7 +173,7 @@ export class PointsayServer {
   }
 
   private current(id: string | null): Recording {
-    if (!this.recording || this.recording.id !== id) throw new Error('This recording is over.');
+    if (!this.recording || this.recording.id !== id) throw new Gone('This recording is over');
     return this.recording;
   }
 

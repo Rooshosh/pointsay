@@ -1,6 +1,6 @@
 /** The button in the corner, and what happens after it is pressed. */
 import type { Review } from '../shared/types.js';
-import { api } from './api.js';
+import { api, Gone } from './api.js';
 import { h } from './dom.js';
 import { rememberAttributes } from './frameworks.js';
 import { Panel } from './panel.js';
@@ -29,6 +29,8 @@ class Pointsay {
   private panel: Panel | undefined;
   private state: State = 'idle';
   private recording = '';
+  /** A recording that is over but could not be turned into text yet. */
+  private unwritten: string | undefined;
   private sound: SoundSource | undefined;
   private pointer: PointerWatch | undefined;
   private timer = 0;
@@ -68,13 +70,14 @@ class Pointsay {
       event.preventDefault();
       event.stopImmediatePropagation();
       void this.toggle();
-    } else if (event.key === 'Escape' && this.state === 'recording') {
+    } else if (event.key === 'Escape' && (this.state === 'recording' || this.unwritten)) {
       void this.cancel();
     }
   }
 
   private async toggle(): Promise<void> {
-    if (this.state === 'idle' && read(sessionStorage, RECORDING)) await this.resume();
+    if (this.state === 'idle' && this.unwritten) await this.writeDown(this.unwritten, Promise.resolve());
+    else if (this.state === 'idle' && read(sessionStorage, RECORDING)) await this.resume();
     else if (this.state === 'idle') await this.start();
     else if (this.state === 'recording') await this.finish();
   }
@@ -179,16 +182,27 @@ class Pointsay {
     await new Promise(resolve => setTimeout(resolve, 180));
     this.stopListening();
     this.forget();
+    const last = this.send();
+    last.catch(() => {}); // seen below
+    await this.writeDown(recording, last);
+  }
+
+  private async writeDown(recording: string, last: Promise<unknown>): Promise<void> {
+    this.unwritten = undefined;
+    this.setState('working');
     const progress = this.showProgress();
     try {
-      await this.send();
+      await last;
       const { review, waiting } = await api.stop(recording);
       this.setState('idle');
       this.say();
       this.showReview(review, waiting > 0);
     } catch (error) {
+      // Most likely the speech model is out of reach. What was said is still there.
       this.setState('idle');
-      this.fail((error as Error).message);
+      if (error instanceof Gone) return this.fail(error.message);
+      this.unwritten = recording;
+      this.fail(`${(error as Error).message}. Press the button to try again.`);
     } finally {
       clearInterval(progress);
       this.sound = this.pointer = undefined;
@@ -196,6 +210,7 @@ class Pointsay {
   }
 
   private async cancel(): Promise<void> {
+    this.unwritten = undefined;
     this.stopListening();
     this.forget();
     this.setState('idle');
