@@ -52,7 +52,7 @@ Proven on 27 December 2026: Whisper base with word times (`onnx-community/whispe
   that this person also says at their clicks. The best of the others go to the agent in one line that calls them uncertain;
   the person does not see them. An agent can tell from the words (docs/NOTES.md).
 - Circling a thing was a sure way too, and is gone: an idle hand went back and forth often enough for 0.9 false circles a
-  minute, and a rule strict enough for 0.2 noticed only 9 of 80 people who circled gently.
+  minute, and a rule strict enough for 0.2 noticed only 9 of 80 synthetic people who circled gently.
 - **A click marks and does not reach the page.** Nobody should lose the page by pointing at a link. The second click of a
   double-click goes through untouched. A double-click and not a key, because it needs no explanation twice, no second hand,
   and Alt, Ctrl and Shift with a click already mean something in every browser and in some window systems. The pointer
