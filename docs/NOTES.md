@@ -165,14 +165,12 @@ source), Solid (no source), monorepos.
 
 ## Weak or missing
 
-- **Words around a page load were sometimes lost in Firefox** (3 of 19 CI runs). Found by reading, not yet proven:
-  when the computer is busy, sound piles up in the page. At 48 kHz a second of it is 96 kB, but a browser lets only 64 kB
-  out of a page that is being left, and pieces that large were sent in the ordinary way, which leaving cancels. The work
-  that made the computer busy was often our own: the language was asked after 2.5 s, just before the test leaves the page.
-  Now the page sends 16 kHz (32 kB a second) in pieces of half a second, always in the way that outlives the page,
-  gestures first, and the language is asked with the first whole piece. A test keeps the page busy for a second and
-  a half and leaves it. What the browser itself has not handed out yet when the page is left is still
-  lost: about half a second in Firefox on a slow computer.
+- **Open: words just before a page load can be lost in Firefox** (3 of 19 CI runs, always when the computer was busy).
+  Changed on reading the code: sound that piles up in a busy page was sent in pieces too large to outlive the page (at
+  48 kHz a second is 96 kB, and a browser lets 64 kB out). Now it goes at 16 kHz, 32 kB a second, in pieces of half a
+  second that are all meant to outlive the page, gestures first, and the language is no longer asked in the middle of the
+  first sentence. A test keeps the page busy for a second and a half and then leaves it. Chromium and WebKit pass it.
+  **Firefox does not**: twice in three runs it kept only about the first half second of what had piled up. Why is not known.
 - The same lateness once cut off the end of a review in Firefox without any page load. pointsay waited a fixed 0.18 s for
   the last word after stop; now it waits until the sound has come as far as the moment of the press, at most a second.
 
