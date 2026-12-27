@@ -29,6 +29,32 @@ async function serveModel() {
   return server;
 }
 
+test('started a second time for the same page, it points to the first', async () => {
+  const work = await mkdtemp(join(tmpdir(), 'pointsay-'));
+  const site = await servePage();
+  const env = { ...process.env, POINTSAY_HOME: work };
+  const cli = fileURLToPath(new URL('../../dist/cli.js', import.meta.url));
+  const start = () => {
+    const child = spawn(process.execPath, [cli, site.url.href, '--no-open'], { env, stdio: ['ignore', 'pipe', 'inherit'] });
+    let text = '';
+    const address = new Promise(resolve => child.stdout.on('data', data => /localhost:\d+/.test((text += data)) && resolve(/localhost:\d+/.exec(text)[0])));
+    return { child, address, text: () => text, ended: new Promise(resolve => child.on('exit', resolve)) };
+  };
+  const first = start();
+  try {
+    const address = await first.address;
+    while (!(await readdir(work)).length) await new Promise(resolve => setTimeout(resolve, 50));
+    const second = start();
+    assert.equal(await second.address, address);
+    assert.equal(await second.ended, 0);
+    assert.match(second.text(), /already runs/);
+  } finally {
+    first.child.kill();
+    site.close();
+    await rm(work, { recursive: true, force: true });
+  }
+});
+
 test('the server process contacts the dev server and the place of the model, and nothing else', async () => {
   const work = await mkdtemp(join(tmpdir(), 'pointsay-'));
   const site = await servePage();

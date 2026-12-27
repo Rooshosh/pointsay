@@ -9,6 +9,9 @@ export interface Running {
   key: string;
   folder: string;
   pid: number;
+  version: string;
+  /** In milliseconds since 1970. */
+  started: number;
 }
 
 const directory = () => process.env.POINTSAY_HOME ?? join(homedir(), '.pointsay');
@@ -21,6 +24,7 @@ export async function announce(running: Running): Promise<() => Promise<void>> {
   return () => rm(file, { force: true });
 }
 
+/** @returns the newest first */
 export async function findRunning(): Promise<Running[]> {
   const names = await readdir(directory()).catch(() => []);
   const found: Running[] = [];
@@ -34,7 +38,7 @@ export async function findRunning(): Promise<Running[]> {
       // Half written or gone in the meantime.
     }
   }
-  return found;
+  return found.sort((a, b) => b.started - a.started);
 }
 
 function isAlive(pid: number): boolean {

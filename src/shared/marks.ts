@@ -46,7 +46,7 @@ export const TUNING: Tuning = {
   spread: 250,
   habit: 4,
   shortestRest: 700,
-  shortestWay: 200,
+  shortestWay: 300,
   restHabit: 0.3,
   apart: 700,
   maybeEvery: 10_000,
@@ -107,10 +107,13 @@ function findRests(words: Word[], gestures: Gesture[], done: Gesture[], tuning: 
   return found.sort((a, b) => a.time - b.time);
 }
 
+/** So many maybes cost nothing, however short the talk. */
+const FEW = 3;
+
 /** The longest ways lead to where somebody wanted to go. */
 function findMaybes(words: Word[], rests: Pointed[], tuning: Tuning): Maybe[] {
   if (!words.length) return [];
-  const most = Math.ceil((words.at(-1)!.end - words[0].start) / tuning.maybeEvery);
+  const most = Math.max(FEW, Math.ceil((words.at(-1)!.end - words[0].start) / tuning.maybeEvery));
   const best = [...rests].sort((a, b) => (b.gesture.travel ?? 0) - (a.gesture.travel ?? 0)).slice(0, most);
   return rests
     .filter(rest => best.includes(rest))

@@ -32,7 +32,7 @@ inBrowsers(stage => {
   });
 
   test('a waiting agent gets the review by itself, over MCP', async () => {
-    const withdraw = await announce({ url: stage.pointsay.url, target: stage.site.url.origin, key: stage.pointsay.key, folder: process.cwd(), pid: process.pid });
+    const withdraw = await announce({ url: stage.pointsay.url, target: stage.site.url.origin, key: stage.pointsay.key, folder: process.cwd(), pid: process.pid, version: '0', started: Date.now() });
     const agent = spawn(process.execPath, ['dist/cli.js', 'mcp'], { stdio: ['pipe', 'pipe', 'inherit'] });
     const lines = createInterface({ input: agent.stdout })[Symbol.asyncIterator]();
     const send = message => agent.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);

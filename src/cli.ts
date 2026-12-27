@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
-import { announce } from './server/registry.js';
+import { announce, findRunning, type Running } from './server/registry.js';
 import { PointsayServer } from './server/server.js';
 import { findDevServer } from './server/find.js';
 import { MODELS, type ModelName } from './speech/models.js';
@@ -50,13 +50,21 @@ async function main(): Promise<void> {
   const target = positionals[0] ? readTarget(positionals[0]) : await findDevServer();
   if (!target) throw new Error('No dev server found on this computer. Say where your page is: npx pointsay http://localhost:3000');
 
+  const running = values.port ? undefined : await findSame(target);
+  if (running) {
+    const address = running.url + target.pathname + target.search;
+    console.log(`\n  ${yellow('●')} ${bold(address)}  ${soft('pointsay already runs for this page. Go on there.')}\n`);
+    if (!values['no-open']) openBrowser(address);
+    return;
+  }
+
   const settings = { target, model: values.model as ModelName, language: values.language, folder: process.cwd() };
   const server = await listen(settings, values.port);
   const address = server.url + target.pathname + target.search;
   console.log(`\n  ${yellow('●')} ${bold(address)}  ${soft(`your page at ${target.origin}, with a button to talk`)}`);
-  console.log(`    ${soft('Press it or')} ${process.platform === 'darwin' ? '⌥S' : 'Alt+S'}${soft(', talk, and point at what you mean. Nothing you say leaves this computer.')}\n`);
+  console.log(`    ${soft('Press it or')} ${process.platform === 'darwin' ? '⌥S' : 'Alt+S'}${soft(', talk, and click what you mean. Nothing you say leaves this computer.')}\n`);
 
-  const withdraw = await announce({ url: server.url, target: target.origin, key: server.key, folder: process.cwd(), pid: process.pid });
+  const withdraw = await announce({ url: server.url, target: target.origin, key: server.key, folder: process.cwd(), pid: process.pid, version, started: Date.now() });
   const stop = async () => {
     await withdraw();
     await server.close();
@@ -70,6 +78,17 @@ async function main(): Promise<void> {
     // Everything else works, and the next review tries again.
     console.error(`\n    ${error.message}\n    Without the speech model nothing can be written down. It is tried again with the next review.\n`);
   });
+}
+
+/** Two for one page would leave open which of them an agent waits for. */
+async function findSame(target: URL): Promise<Running | undefined> {
+  for (const running of await findRunning()) {
+    if (running.target !== target.origin || running.folder !== process.cwd() || running.version !== version) continue;
+    const address = `${running.url.replace('localhost', '127.0.0.1')}/pointsay.js`;
+    const answer = await fetch(address, { method: 'HEAD', signal: AbortSignal.timeout(1000) }).catch(() => undefined);
+    if (answer?.ok) return running;
+  }
+  return undefined;
 }
 
 async function listen(settings: Omit<ConstructorParameters<typeof PointsayServer>[0], 'port' | 'onReview'>, asked?: string): Promise<PointsayServer> {

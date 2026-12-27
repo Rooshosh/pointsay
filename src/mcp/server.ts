@@ -15,8 +15,8 @@ const NEWEST_WITH_HANDSHAKE = VERSIONS[1];
 const META = 'io.modelcontextprotocol';
 const SERVER = { name: 'pointsay', version };
 const INSTRUCTIONS =
-  'The user can talk about their web page while pointing at it. Each [number] in a review stands before the words that go ' +
-  'with it and names the exact element below. Ask for a review when words like "make it nicer" leave open what is meant.';
+  'The user can talk about their web page and click what they mean. Each [number] in a review stands before the words that ' +
+  'go with it and names the exact element below. Ask for a review when words like "make it nicer" leave open what is meant.';
 const NOT_RUNNING =
   'pointsay is not running. Start it in the background with `npx pointsay http://localhost:3000`, with the address of the ' +
   'dev server, or ask the user to. Then call this again.';
@@ -30,7 +30,7 @@ const seconds = { type: 'number', description: `How long to wait, ${WAIT} by def
 const TOOLS = [
   {
     name: 'wait_for_review',
-    description: "Wait for the user's next spoken review of their web page: what they said, with the exact element, source file and line behind each thing they pointed at.",
+    description: "Wait for the user's next spoken review of their web page: what they said, with the exact element, source file and line behind each thing they clicked.",
     inputSchema: { type: 'object', properties: { seconds } },
     annotations: { title: 'Wait for a spoken review', readOnlyHint: true, openWorldHint: false },
   },
@@ -142,14 +142,14 @@ async function call(name: string, args: Record<string, any>, signal: AbortSignal
   if (name === 'last_review') return (await ask(pointsay, 'last', signal)) ?? 'There is no review yet.';
   const wait = Math.min(Math.max(Number(args.seconds) || WAIT, 1), LONGEST_WAIT);
   const review = await ask(pointsay, `next?seconds=${wait}`, signal);
-  return review ?? `No review yet. The user can talk at ${pointsay.url} (button in the corner, or Alt+S). Call this again to go on waiting.`;
+  return review ?? `No review yet. The user can talk at ${pointsay.url}: button in the corner or Alt+S, click what is meant, press again. Call this again to go on waiting.`;
 }
 
-/** Of several, the one for the project the agent works in. */
+/** Of several, the newest one for the project the agent works in. */
 async function choose(): Promise<Running | undefined> {
   const all = await findRunning();
   const here = process.cwd();
-  return all.find(({ folder }) => folder === here) ?? all.find(({ folder }) => here.startsWith(folder) || folder.startsWith(here)) ?? all.at(-1);
+  return all.find(({ folder }) => folder === here) ?? all.find(({ folder }) => here.startsWith(folder) || folder.startsWith(here)) ?? all[0];
 }
 
 async function ask({ url, key }: Running, path: string, signal: AbortSignal): Promise<string | undefined> {
