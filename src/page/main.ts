@@ -2,6 +2,7 @@
 import type { Review } from '../shared/types.js';
 import { api, Gone } from './api.js';
 import { ClickGuard } from './clicks.js';
+import { now } from './clock.js';
 import { h } from './dom.js';
 import { rememberAttributes } from './frameworks.js';
 import { whisperCode } from './language.js';
@@ -18,6 +19,8 @@ const SIDE = 'pointsay-side';
 /** Only when the person chose one. */
 const LANGUAGE = 'pointsay-language';
 const SEND_EVERY = 250;
+/** Longer than this after the last word nobody should have to wait for the microphone, in milliseconds. */
+const LONGEST_LAG = 1000;
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 const SHORTCUT = isMac ? '⌥S' : 'Alt+S';
 
@@ -214,9 +217,12 @@ class Pointsay {
 
   private async finish(): Promise<void> {
     const { recording } = this;
-    // The microphone runs a little behind; the last word must still arrive.
     this.setState('working');
-    await new Promise(resolve => setTimeout(resolve, 180));
+    // The microphone runs a little behind, and the last word must still arrive.
+    const pressed = now();
+    while (this.sound && this.sound.heardUntil < pressed && now() - pressed < LONGEST_LAG) {
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
     this.stopListening();
     this.forget();
     const last = this.send();

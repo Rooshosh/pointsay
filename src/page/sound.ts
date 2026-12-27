@@ -64,6 +64,11 @@ export class SoundSource {
     }
   }
 
+  /** Up to when everything was heard, in milliseconds since 1970. On a busy computer that lies behind by half a second. */
+  get heardUntil(): number {
+    return this.began + (this.heardCount / this.context.sampleRate) * 1000;
+  }
+
   /** @returns the sound since the last call, and the number of its first sample */
   collect(): { from: number; samples: Int16Array } | undefined {
     const { pieces } = this;
