@@ -1,6 +1,6 @@
 # Notes: what works, what does not, and the numbers
 
-State of 28 December 2026, version 0.1.0, not published. Everything here was measured on one Linux server (20 cores, no
+State of 28 December 2026, version 0.1.0. Everything here was measured on one Linux server (20 cores, no
 graphics card, shared with other work) unless it says otherwise. Speech was synthetic throughout; nobody has used this
 with their own voice yet.
 
@@ -24,7 +24,7 @@ start, was on the screen 3.7 s after stop, model included (fast connection). If 
 shows how far it is. If it cannot be fetched, terminal and page say why, and pressing the button again tries once more with
 what was already said.
 
-After publishing, `npx pointsay http://localhost:3000` does it all. `npx pointsay` alone looks for a dev server on the
+From npm, `npx pointsay http://localhost:3000` does it all (tried on 28 December, model included). `npx pointsay` alone looks for a dev server on the
 usual ports. For an agent:
 
     claude mcp add pointsay -- npx -y pointsay mcp
