@@ -8,8 +8,8 @@ behind every "this", "that one" and "over here".
 ## Who it is for, and what exists
 
 Anyone who builds a web page with a coding agent and is tired of typing "the second button in the card on the left".
-- Agentation (5,748 stars, January 2026, PolyForm Shield licence): click an element, type a note. No voice.
-- Deiko (MIT, 2 stars): voice and pointing for the whole Mac. It sees pixels and text, not the page's elements.
+- Agentation (PolyForm Shield licence): click an element, type a note. No voice.
+- Deiko (MIT): voice and pointing for the whole Mac. It sees pixels and text, not the page's elements.
 - pointsay: voice, any browser, any system, real elements with their source file. MIT.
 We never copy code, text or design from the first two.
 
