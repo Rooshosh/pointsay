@@ -91,7 +91,7 @@ What your agent then does with the text is between you and your agent.
 ## Limits
 
 - Speech recognition gets words wrong, above all names, strong accents and noisy rooms. English works best; it knows about 100 languages. `--model small` is more exact and slower.
-- After a page load, Firefox and Safari may want one click before they listen again.
+- After a page load, Firefox and Safari may want one click before they listen again. The last half second before a page load can be lost when the computer is busy.
 - A login that sends you back to the dev server's own address leaves pointsay behind. Go back to its address.
 - Something inside an `<iframe>` is seen as the iframe.
 - For drawing on the page, or typing notes, [Agentation](https://github.com/benjitaylor/agentation) is a good tool. For talking about apps other than web pages, on a Mac, look at [Deiko](https://github.com/maddy30445r/deiko).
