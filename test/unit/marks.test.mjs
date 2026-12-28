@@ -124,3 +124,8 @@ Not clicked, the pointer only rested here, which often means nothing: at "this o
 `,
   );
 });
+
+test('clicking back and forth after the last word leaves each thing there once', () => {
+  const gestures = [click('a', 100), click('b', 4000), click('a', 6000), click('b', 8000), click('a', 10000)];
+  assert.equal(read(placeMarks(say('one two three'), gestures)), '[1] one two three [2] [1]');
+});

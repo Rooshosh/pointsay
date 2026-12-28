@@ -1,6 +1,6 @@
 {
   "name": "pointsay",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Talk about your web page while you point at it. Your coding agent gets the words, with the exact element and source file behind every \"this\".",
   "type": "module",
   "engines": {

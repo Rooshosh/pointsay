@@ -172,12 +172,15 @@ function number(words: Word[], placed: { word: number; gesture: Gesture }[]): { 
   const tokens: Token[] = [];
   let next = 0;
   let before: Mark | undefined;
+  /** Clicked after the last word, back and forth perhaps. There is nothing to put them at, so each stands there once. */
+  const inSilence = new Set<Mark>();
   for (let i = 0; i <= words.length; i++) {
     for (; placed[next]?.word === i; next++) {
       const { target } = placed[next].gesture;
       let mark = marks.find(known => known.target.key === target.key);
       if (!mark) marks.push((mark = { number: marks.length + 1, target }));
-      if (mark !== before) tokens.push({ mark: mark.number });
+      if (mark !== before && !inSilence.has(mark)) tokens.push({ mark: mark.number });
+      if (i === words.length) inSilence.add(mark);
       before = mark;
     }
     if (words[i]) tokens.push({ word: words[i].text });

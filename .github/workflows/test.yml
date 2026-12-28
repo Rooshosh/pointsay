@@ -21,7 +21,8 @@ jobs:
       - run: npm run test:unit
       # Installed from the packed file, as people will get it.
       - run: npm pack
-      - run: npm install --global ./pointsay-0.1.0.tgz
+      - run: npm install --global ./pointsay-$(node -p "require('./package.json').version").tgz
+        shell: bash
       - run: pointsay --version
 
   browsers:

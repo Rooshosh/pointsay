@@ -198,7 +198,8 @@ source), Solid (no source), monorepos.
 - The same lateness once cut off the end of a review in Firefox without any page load. pointsay waited a fixed 0.18 s for
   the last word after stop; now it waits until the sound has come as far as the moment of the press, at most a second.
 
-- **Real people, real microphones, real Safari: untested.** WebKit here is Playwright's on Linux. Safari may ask for
+- **Real people: one first try so far**, on 28 December, in Safari 27.3 on a Mac. Sixteen seconds and one sentence, heard right; microphone, clicks, panel and
+  sending worked. Clicking back and forth in silence afterwards gave the same two marks again and again, which is fixed. That is not a measurement. WebKit here is Playwright's on Linux. Safari may ask for
   the microphone on each page.
 - Permission prompts, Bluetooth headsets (which can be late by 100 ms and more) and noisy rooms: untested.
 - Windows: unit tests and the installed command run in CI, a whole review does not.
