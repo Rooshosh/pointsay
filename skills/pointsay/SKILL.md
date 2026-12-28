@@ -37,4 +37,4 @@ Do not ask for a review when the request is clear already.
 
 The page behind pointsay updates by itself when you save, so the user can look and talk again right away.
 
-Do everything that was asked for, then say in a few words what you did for each number. If two readings of a remark would lead to different work, ask about that one and do the rest.
+Do everything that was asked for. If you have a browser, look at the page before you say that it is done: a slip in one line of CSS can break what the user is looking at. Then say in a few words what you did for each number. If two readings of a remark would lead to different work, ask about that one and do the rest.
