@@ -9,7 +9,8 @@ HOME=$home XDG_RUNTIME_DIR=$home DBUS_SESSION_BUS_ADDRESS="unix:path=$home/no-bu
   pulseaudio -n --daemonize=no --exit-idle-time=-1 --log-target=stderr \
   --load=module-null-sink --load="module-native-protocol-unix socket=$home/socket auth-anonymous=1" 2>"$home/log" &
 sound=$!
-trap 'kill $sound 2>/dev/null || true; rm -rf "$home"' EXIT
+# PulseAudio tidies up in that folder as it ends, so it goes first.
+trap 'kill $sound 2>/dev/null || true; wait $sound 2>/dev/null || true; rm -rf "$home"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 # The socket is there a moment before PulseAudio is ready, and it can still give up then: ask it.
