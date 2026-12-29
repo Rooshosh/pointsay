@@ -50,7 +50,7 @@ inBrowsers(stage => {
     const found = marks.map(({ target }) => `${target.name} on ${target.page}`);
     const all = ['button.order on /', 'a on /', 'svg on /about'];
     assert.deepEqual(found, all, toText(tokens));
-    assert.match(toText(tokens), alone ? /button.*below/is : /Okay.*below/is);
+    assert.match(toText(tokens), alone ? /bigger.*below/is : /Okay.*below/is);
     await page.context().close();
   });
 
@@ -78,7 +78,7 @@ inBrowsers(stage => {
     const page = await stage.open({ sound: SOUND });
     await page.evaluate(() => localStorage.setItem('pointsay-language', 'de'));
     await begin(page);
-    await until(page, 3.6);
+    await until(page, 3.4); // in the pause before the next word: half a word changes what is heard before it
     await end(page);
     assert.equal(await page.getByLabel('Language spoken').inputValue(), 'de');
     await page.getByLabel('Language spoken').selectOption('en');
@@ -87,7 +87,8 @@ inBrowsers(stage => {
     assert.equal(await page.getByLabel('Language spoken').inputValue(), 'en');
     const { language, tokens } = await readReview(page);
     assert.equal(language, 'en');
-    assert.match(toText(tokens), /button/);
+    // Not "button": the model hears "a spot in" there about once in fifty times, and this is about the language.
+    assert.match(toText(tokens), /I think we should make/);
     assert.equal(await page.evaluate(() => localStorage['pointsay-language']), 'en');
     await page.context().close();
   });

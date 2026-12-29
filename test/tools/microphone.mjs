@@ -19,9 +19,14 @@ export async function giveMicrophone(context, file) {
         source.connect(destination);
         // Time may begin to run much later than asked: Firefox needs 1.6 s when another page had sound before, and without
         // a press it never does. The sound begins only then, and says so only then.
+        let waited = 0;
         const start = () => {
           if (audio.state === 'closed') return;
-          if (!audio.currentTime) return void setTimeout(start, 10);
+          if (!audio.currentTime) {
+            // After a page load WebKit now and then forgets that it was asked, and all of the page would be silent.
+            if (++waited % 10 === 0) void audio.resume();
+            return void setTimeout(start, 10);
+          }
           const now = performance.timeOrigin + performance.now();
           const began = Number(sessionStorage.microphoneBegan ??= now + 100);
           window.microphoneBegan = began;
