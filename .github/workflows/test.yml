@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
         node: [20, 24]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
@@ -30,7 +30,8 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
-    runs-on: ubuntu-24.04 # the newest that Playwright 1.58 knows
+        os: [ubuntu-24.04, ubuntu-24.04-arm] # the newest that Playwright 1.58 knows
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     env:
       POINTSAY_MODELS: ${{ github.workspace }}/.models
