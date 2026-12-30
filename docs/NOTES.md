@@ -215,7 +215,8 @@ source), Solid (no source), monorepos.
 - Somebody who never clicks gets hardly any marks. The panel says what to do.
 - A click is kept from the page while somebody talks, but only a press with a mouse, pen or finger. A page that acts on
   `touchstart` still gets that.
-- The button covers what is in its corner of the page. It can be dragged to the other side.
+- The button covers what is in its corner of the page. It can be dragged to the other side. Until 30 December 2026 the text
+  beside it swallowed clicks as well, in a corner where footers have their icons. Now it lets them through and fades.
 - Nothing leaves the computer: one test watches the page's requests. Another refuses and notes every connection of the
   server, its speech worker and `pointsay mcp`, during a whole review with a page that names hostile addresses: only the
   dev server and the place of the model were asked. Watched once from outside too (`strace`): only 127.0.0.1.

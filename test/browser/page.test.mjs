@@ -66,6 +66,30 @@ inBrowsers(stage => {
     await page.context().close();
   });
 
+  test('what lies under the note beside our button can be seen and marked', async () => {
+    const page = await stage.open();
+    await page.evaluate(() => {
+      const icon = document.createElement('button');
+      icon.className = 'under';
+      icon.style.cssText = 'position: fixed; right: 120px; bottom: 34px; width: 24px; height: 24px';
+      document.body.append(icon);
+    });
+    await begin(page);
+    const note = page.locator(ui('.note'));
+    await note.getByText('Click what you mean').waitFor();
+    const box = await page.locator('.under').boundingBox();
+    const cover = await note.boundingBox();
+    assert.ok(cover.x < box.x && cover.x + cover.width > box.x + box.width, 'the note covers it');
+    await page.mouse.move(box.x + 12, box.y + 12);
+    await page.waitForFunction(note => getComputedStyle(note).opacity < 0.2, await note.elementHandle());
+    await page.mouse.click(box.x + 12, box.y + 12);
+    await page.mouse.move(300, 300);
+    await page.waitForFunction(note => getComputedStyle(note).opacity > 0.9, await note.elementHandle());
+    await end(page);
+    assert.deepEqual((await readReview(page)).marks.map(mark => mark.target.name), ['button.under']);
+    await page.context().close();
+  });
+
   test('one click marks and does nothing else, a double-click also opens or presses', async () => {
     const page = await stage.open();
     await page.evaluate(() => {

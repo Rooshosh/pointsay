@@ -44,10 +44,12 @@ svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width:
 
 /* What it says next to the button */
 .note {
-  pointer-events: auto; background: var(--ink); border-radius: 14px; padding: 9px 14px; max-width: 320px; color: var(--paper);
+  background: var(--ink); transition: opacity .15s; border-radius: 14px; padding: 9px 14px; max-width: 320px; color: var(--paper);
   box-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 8px 24px rgb(0 0 0 / .25); animation: rise .25s ease-out;
 }
 .note.small { white-space: nowrap }
+.note.bad { pointer-events: auto }
+.note.aside { opacity: .1 }
 .note b { font-weight: 600 }
 .note .time { font-variant-numeric: tabular-nums; font-weight: 600 }
 .note .soft, .soft { color: var(--soft) }

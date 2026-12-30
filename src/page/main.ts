@@ -21,6 +21,8 @@ const LANGUAGE = 'pointsay-language';
 const SEND_EVERY = 250;
 /** Longer than this after the last word nobody should have to wait for the microphone, in milliseconds. */
 const LONGEST_LAG = 1000;
+/** Pixels, and less than there are between the note and the button. */
+const NEAR_NOTE = 8;
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 const SHORTCUT = isMac ? '⌥S' : 'Alt+S';
 
@@ -164,6 +166,7 @@ class Pointsay {
       this.caught++;
       if (acts) this.heldBack = performance.now();
     });
+    addEventListener('pointermove', this.stepAside, { capture: true, passive: true });
     const time = h('span', { class: 'time' }, '0:00');
     const hint = h('span', { class: 'soft' });
     this.say(time, hint);
@@ -176,6 +179,14 @@ class Pointsay {
       if (++ticks % 4 === 0) this.send();
     }, SEND_EVERY / 4);
   }
+
+  /** What lies under the note can be clicked as anything else, and is seen as soon as the pointer comes near. */
+  private readonly stepAside = ({ clientX: x, clientY: y }: PointerEvent): void => {
+    const { note } = this;
+    if (!note) return;
+    const { left, right, top, bottom } = note.getBoundingClientRect();
+    note.classList.toggle('aside', x > left - NEAR_NOTE && x < right + NEAR_NOTE && y > top - NEAR_NOTE && y < bottom + NEAR_NOTE);
+  };
 
   /** The one thing worth knowing at this moment. */
   private hint(seconds: number): string {
@@ -208,6 +219,7 @@ class Pointsay {
 
   private stopListening(): void {
     clearInterval(this.timer);
+    removeEventListener('pointermove', this.stepAside, { capture: true });
     document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== this.pointing);
     this.pointer?.close();
     this.pins.clear();
