@@ -14,6 +14,8 @@ agent gets this:
 
 ```
 # Spoken review of http://localhost:3000/ (1200 × 750), 10 s
+The words come from speech recognition: one that makes no sense may stand for one that sounds like it.
+A file named below can be a shared component. Then change only the one that is meant.
 
 [1] This button is far too small. [2] This heading is shouting, make it lighter. And [3] this one sells best,
 so put it first.
@@ -73,6 +75,16 @@ Measured with 39 spoken reviews that it had never heard, with 107 things pointed
 - 95 % of the clicks ended up on the right element.
 - 0.3 marks a minute were wrong.
 - The mark stands within one word of the right place in 86 to 90 % of cases, and on the exact word about half the time. Agents cope with that; so will you.
+
+And does the agent then change the right thing? 24 wishes for a small React site that is full of look-alikes, carried out by Codex and judged in a browser:
+
+| What the agent got | GPT-6.3 Astra | GPT-6 Luna (small) |
+|---|---|---|
+| The spoken words alone | 71 % right | 49 % |
+| **pointsay: the words with the marks** | **96 %** | **86 %** |
+| A typed message that carefully names each thing | 100 % | 97 % |
+
+So it comes close to a careful message without you having to write one. All that the large model missed was one word heard wrong, so look at the text before you send it.
 
 **The voices were computer-made and the movements simulated.** Real people will differ. [How it was measured](docs/NOTES.md), including what went wrong.
 

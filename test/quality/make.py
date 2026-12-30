@@ -7,6 +7,7 @@ VOICES holds the Piper voices named below; one that is missing is fetched, and d
 Every piece of a sentence is spoken by itself, so the moment at which its first word begins is known exactly.
 """
 import json
+import os
 import random
 import sys
 import wave
@@ -74,6 +75,8 @@ def pointing(dice, word_begins):
 def manner(review):
     """Some click whatever they mean, some never do, some do both."""
     dice = random.Random(f"{review['id']} manner")
+    if review.get("clicks") == "always":
+        return lambda how: "click"
     clicks = dice.choices([1, 0.5, 0], [0.4, 0.4, 0.2])[0]
     return lambda how: "click" if dice.random() < clicks else how
 
@@ -109,7 +112,7 @@ def make(review, name, voice, out):
         file.setsampwidth(2)
         file.setframerate(RATE)
         file.writeframes((np.clip(sound, -1, 1) * 32767).astype("<i2").tobytes())
-    return {**{key: review[key] for key in ("id", "voice", "page", "scroll") if key in review}, "language": review.get("language", "en"), "seconds": round(len(sound) / RATE, 2), "words": words, "points": points}
+    return {**{key: review[key] for key in ("id", "voice", "page", "scroll", "at") if key in review}, "language": review.get("language", "en"), "seconds": round(len(sound) / RATE, 2), "words": words, "points": points}
 
 
 def main():
@@ -117,8 +120,11 @@ def main():
     here = Path(__file__).parent
     out.mkdir(parents=True, exist_ok=True)
     folder.mkdir(parents=True, exist_ok=True)
-    scripts = json.loads((here / "scripts.json").read_text())
-    made = json.loads((here / "reviews.json").read_text())
+    # SCRIPTS=file reads another set, such as test/agent/spoken.json, and writes its answers to OUT.
+    other = os.environ.get("SCRIPTS")
+    answers = out / "reviews.json" if other else here / "reviews.json"
+    scripts = json.loads(Path(other or here / "scripts.json").read_text())
+    made = {} if other else json.loads(answers.read_text())
     for part in sys.argv[3:] or [name for name in scripts if name != "about"]:
         reviews = {}
         # One voice at a time: they are large.
@@ -126,7 +132,7 @@ def main():
             name = review["voice"].partition(":")[0]
             reviews[review["id"]] = make(review, name, load(folder, name), out)
         made[part] = {**scripts[part], "reviews": [reviews[review["id"]] for review in scripts[part]["reviews"]]}
-    (here / "reviews.json").write_text(json.dumps(made, ensure_ascii=False, indent=1) + "\n")
+    answers.write_text(json.dumps(made, ensure_ascii=False, indent=1) + "\n")
 
 
 loaded = {}

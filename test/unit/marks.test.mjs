@@ -109,6 +109,8 @@ test('the text for the agent', () => {
   assert.equal(
     toMarkdown(review),
     `# Spoken review of http://localhost:3000/ (1440 × 900), 27 s
+The words come from speech recognition: one that makes no sense may stand for one that sounds like it.
+A file named below can be a shared component. Then change only the one that is meant.
 
 make [1] this bigger [2]
 

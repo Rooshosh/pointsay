@@ -1,0 +1,91 @@
+{
+ "about": "What is said in the six reviews, as in test/quality/scripts.json, and what is meant: the numbers are the things pointed at, in order.",
+ "agent": {
+  "reviews": [
+   {
+    "id": "a1",
+    "voice": "libritts:3",
+    "speed": 1.0,
+    "at": "#services",
+    "clicks": "always",
+    "say": "Okay, the services. // {#services .card:nth-child(5) .button} This button should be green, // just this one. // {#services .card:nth-child(4) .price} This price is wrong, // it should be forty-five. // {#services .card:nth-child(6)@0.5,0.3} This whole card can go. // And // {#services h2} this heading is too big.",
+    "meant": [
+     "1 should be green, only this one",
+     "2 is the wrong price, it should be 45",
+     "3 should go, the whole card",
+     "4 is too big"
+    ]
+   },
+   {
+    "id": "a2",
+    "voice": "vctk:12",
+    "speed": 1.0,
+    "at": "#bikes",
+    "clicks": "always",
+    "say": "{#bikes .bike:nth-child(3) .tag} This label should be red. // Then swap // {#bikes .bike:nth-child(1) .picture} this picture // and // {#bikes .bike:nth-child(2) .picture} this picture. // {#bikes .bike:nth-child(4) .button} This button should say reserve. // And // {#bikes .bike:nth-child(2) h3} this name is too long, // just call it Gazelle.",
+    "meant": [
+     "1 should be red",
+     "swap 2 and 3",
+     "4 should say Reserve",
+     "5 is too long, it should just be Gazelle"
+    ]
+   },
+   {
+    "id": "a3",
+    "voice": "amy",
+    "speed": 1.0,
+    "at": "header",
+    "clicks": "always",
+    "say": "{nav a:nth-child(3)} This link should be called team. // Then // {.hero .button.plain} this button // should look just like // {.hero .button:nth-child(1)} this one beside it. // {.lead@0.3,0.3} This line is too small to read. // And // {.header .button} this button is one too many, // take it away.",
+    "meant": [
+     "1 should be called Team",
+     "2 should look just like 3",
+     "4 is too small to read",
+     "5 is one too many and should go"
+    ]
+   },
+   {
+    "id": "a4",
+    "voice": "joe",
+    "speed": 1.0,
+    "at": "#quotes",
+    "clicks": "always",
+    "say": "{#quotes .quote:nth-child(2)} Put this quote first. // And // {#quotes .quote:nth-child(3) figcaption@0.15,0.5} this name should be bold, // only this one. // {#team .person:nth-child(2) p@0.5,0.5} This should say head mechanic. // And // {#team .person:nth-child(3) .face} this picture should be round like the others.",
+    "meant": [
+     "1 should come first",
+     "2 should be bold, only this one",
+     "3 should say Head mechanic",
+     "4 should be round like the others"
+    ]
+   },
+   {
+    "id": "a5",
+    "voice": "libritts:52",
+    "speed": 1.05,
+    "at": "#hours",
+    "clicks": "always",
+    "say": "{#hours tr:nth-child(6) td@0.2,0.5} This is wrong, // we close at four that day. // {#hours tr:nth-child(7) td@0.2,0.5} Make this row grey. // {.field} This field is too narrow. // And // {#news .button} this button should be as tall as the field.",
+    "meant": [
+     "1 is wrong, we close at four that day",
+     "2, the whole row, should be grey",
+     "3 is too narrow",
+     "4 should be as tall as 3"
+    ]
+   },
+   {
+    "id": "a6",
+    "voice": "alan",
+    "speed": 1.0,
+    "at": "footer",
+    "clicks": "always",
+    "say": "{.column:nth-child(2) a:nth-of-type(2)@0.1,0.5} This link is dead, // remove it. // {.column:nth-child(3) h4@0.05,0.5} This heading should be as big as // {.column:nth-child(1) h4@0.1,0.5} that one. // {.legal@0.3,0.5} This text is far too pale. // And // {.place:nth-child(2)} this icon should come last.",
+    "meant": [
+     "1 is dead and should go",
+     "2 should be as big as 3",
+     "4 is far too pale",
+     "5 should come last"
+    ]
+   }
+  ]
+ }
+}

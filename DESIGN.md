@@ -26,6 +26,8 @@ We never copy code, text or design from the first two.
 ## What the agent gets
 
     # Spoken review of http://localhost:3000/ (1440 × 900), 27 s
+    The words come from speech recognition: one that makes no sense may stand for one that sounds like it.
+    A file named below can be a shared component. Then change only the one that is meant.
 
     Okay, so I think we should make [1] this button a lot bigger, and then [2] this heading, that is way too heavy,
     can we move [3] that one down below the pictures?

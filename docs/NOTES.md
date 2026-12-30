@@ -132,6 +132,38 @@ wrong marks a minute.
 - What confused the agent: with an older pointsay still running for the same page, it waited at that one. Now a second
   start points to the first, and the newest counts. It also told people to point, so the texts now say to click.
 
+### Does an agent do the right thing with it?
+
+30 December 2026. Six spoken reviews of a small React site (`test/agent/app`), 24 wishes in all, such as "this button should be green, just this one".
+The site has much that looks alike: six cards with the same button, three prices of €40. The reviews went through the real thing: a computer-made
+voice, clicks in Chromium, speech recognition. Each time a fresh copy of the site and one message went to Codex, which could not ask back. Then a
+script looked at the page in a browser: was the wish carried out, and was what looks alike left alone?
+
+| | GPT-6.3 Astra | GPT-6 Luna (small) |
+|---|---|---|
+| A typed message, carefully worded | 72 of 72 | 139 of 144 (97 %) |
+| **pointsay, as from 0.1.3** | **69 of 72 (96 %)** | **124 of 144 (86 %)** |
+| pointsay before that | 69 of 72 (96 %) | 110 of 144 (76 %) |
+| The same words without the marks | 51 of 72 (71 %) | 70 of 144 (49 %) |
+
+- **A good typed message is the best there is.** These were typed by a model that saw the page with the things in boxes, but not the code. Each names four or
+  five things so that nobody can mistake them, in about 33 words. People in a hurry type less well; that was not measured. What pointsay saves is
+  having to describe each thing.
+- **All three misses of the large model are one misheard word.** "We close at four that day" came out as "we close it for that day", and it closed the shop.
+- The small model took "this label should be read" at its word, where "red" had been said, and changed every button where one was meant. Our skill warns of both,
+  but who copies the text has no skill. Since 0.1.3 two lines in the text say it. They were written after seeing these mistakes and tried on the same
+  reviews, so on others they may help less.
+- In 10 of 144 runs the small model changed nothing and said that it was done, at least once with every kind of message. Those runs count as wrong.
+- Even without marks the large model guessed most of it. On a larger site that should be harder. That is the next thing to measure, with real voices.
+
+To do it again, with Codex logged in:
+
+    cp -r test/agent/app /tmp/app && (cd /tmp/app && npm install)
+    node test/agent/run.mjs /tmp/app test/agent/messages results.json gpt-6.3-astra 3
+    node test/agent/compare.mjs results.json          # or test/agent/results.json, which has all of ours
+
+In `results.json` and `messages`, `before` is pointsay without the two lines. `spoken.json` has what is said, `record.mjs` plays it to pointsay, `type.mjs` has the messages typed, `judge.mjs` looks at the page.
+
 ### Which model
 
 | | words wrong, tuning (826) | words wrong, first held-out set (313) | work for 1 s of speech |

@@ -11,8 +11,13 @@ export function toMarkdown(review: Review): string {
   const text = wrap(toText(review.tokens) || '(No words were heard.)', 110);
   const start = new URL(review.url).pathname;
   const maybe = review.maybe.length ? [`${UNCERTAIN} ${review.maybe.map(brief).join('; ')}`] : [];
-  return [head, text, ...review.marks.map(mark => describe(mark, start)), ...maybe].join('\n\n') + '\n';
+  return [`${head}\n${GOOD_TO_KNOW}`, text, ...review.marks.map(mark => describe(mark, start)), ...maybe].join('\n\n') + '\n';
 }
+
+/** Most agents get the review without our skill. In our test one took "should be read" at its word, where "red" was said, and one changed every button for one. */
+const GOOD_TO_KNOW =
+  'The words come from speech recognition: one that makes no sense may stand for one that sounds like it.\n' +
+  'A file named below can be a shared component. Then change only the one that is meant.';
 
 const UNCERTAIN = 'Not clicked, the pointer only rested here, which often means nothing:';
 
