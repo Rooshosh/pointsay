@@ -1,6 +1,7 @@
 {
   "name": "pointsay",
-  "version": "0.1.1",
+  "version": "0.1.2",
+  "mcpName": "io.github.Rooshosh/pointsay",
   "description": "Talk about your web page while you point at it. Your coding agent gets the words, with the exact element and source file behind every \"this\".",
   "type": "module",
   "engines": {
