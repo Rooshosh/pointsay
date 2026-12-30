@@ -153,6 +153,7 @@ script looked at the page in a browser: was the wish carried out, and was what l
 - The small model took "this label should be read" at its word, where "red" had been said, and changed every button where one was meant. Our skill warns of both,
   but who copies the text has no skill. Since 0.1.3 two lines in the text say it. They were written after seeing these mistakes and tried on the same
   reviews, so on others they may help less.
+- Each review was recorded once. The browser hands over sound a little differently each time: recorded again, that "red" was heard right.
 - In 10 of 144 runs the small model changed nothing and said that it was done, at least once with every kind of message. Those runs count as wrong.
 - Even without marks the large model guessed most of it. On a larger site that should be harder. That is the next thing to measure, with real voices.
 
