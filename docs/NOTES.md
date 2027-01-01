@@ -142,7 +142,8 @@ script looked at the page in a browser: was the wish carried out, and was what l
 | | GPT-6.3 Astra | GPT-6 Luna (small) |
 |---|---|---|
 | A typed message, carefully worded | 72 of 72 | 139 of 144 (97 %) |
-| **pointsay, as from 0.1.3** | **69 of 72 (96 %)** | **124 of 144 (86 %)** |
+| **pointsay, as from 0.2.0** | not run again | **124 of 144 (86 %)** |
+| pointsay 0.1.3 | 69 of 72 (96 %) | 237 of 288 (82 %) |
 | pointsay before that | 69 of 72 (96 %) | 110 of 144 (76 %) |
 | The same words without the marks | 51 of 72 (71 %) | 70 of 144 (49 %) |
 
@@ -163,7 +164,11 @@ To do it again, with Codex logged in:
     node test/agent/run.mjs /tmp/app test/agent/messages results.json gpt-6.3-astra 3
     node test/agent/compare.mjs results.json          # or test/agent/results.json, which has all of ours
 
-In `results.json` and `messages`, `before` is pointsay without the two lines. `spoken.json` has what is said, `record.mjs` plays it to pointsay, `type.mjs` has the messages typed, `judge.mjs` looks at the page.
+**Does it help to say where a shared component is used (0.2.0)?** Not shown. On 1 January 2027 the small model got 124 of 144 right with it and 113 without, side by
+side. But the same text without it had got 124 two days before, and in a round of the same size with the text from before 0.1.3 it was 117 against 116. So chance alone moves
+this number by eight points. The site has fifteen small files, where a search finds the place just as well. It was kept because it costs little.
+
+In `results.json` and `messages`, `before` is pointsay without the two lines, `pointsay` is 0.1.3, and `used` is 0.2.0. `spoken.json` has what is said, `record.mjs` plays it to pointsay, `type.mjs` has the messages typed, `judge.mjs` looks at the page.
 
 ### Which model
 
