@@ -100,6 +100,8 @@ Proven on 27 December 2026: Whisper base with word times (`onnx-community/whispe
 - transformers.js takes English for granted, so the language comes from asking the model for its first token, with some
   weight on the languages that the browser asks for. The pieces of a recording vote until one is clearly ahead, and what
   was taken for another is written down again. The person can choose one in the panel, which is remembered.
+- `demo`: a page to try it on, https://rooshosh.github.io/pointsay/, with no server. `demo/api.ts` takes the place of `src/page/api.ts` and runs the
+  rest of the server's code in the page; the workflow `demo` publishes it at every push that touches it.
 - `src/mcp`: `pointsay mcp`: `wait_for_review` (waits, returns the next one) and `last_review`. Both MCP eras, as in
   shortwire. It finds the running server and its key in `~/.pointsay`; of several the newest, and starting
   the command twice for one page only points to the first. When an agent waits, the panel sends the review

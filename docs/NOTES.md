@@ -205,6 +205,11 @@ Synthesis is not repeatable to the millisecond, so `make.py` also writes new ans
   click, at once in Firefox and after 1.5 s in WebKit. By their own rules both are easier on pages that use a real
   microphone. That could not be tried here.
 
+**In the page itself (the demo, `demo/`).** One thread, no graphics card, the 9.4 s in `test/sounds/bakery.wav`: 3.3 s in Chromium and 3.1 s in
+Mozilla's Firefox 162. Playwright's own build of Firefox needs 23 s for the same, so its time says nothing about a visitor's. The demo leaves out
+what needs a server: a page load within a recording, source maps and waiting agents. Its shop is built with React 18, which writes the file and
+the line into the page.
+
 ## Frameworks
 
 Small real apps, each run behind the proxy: right file and line for four elements, hot reload, a quiet console.
