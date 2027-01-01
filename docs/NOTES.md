@@ -209,6 +209,7 @@ Small real apps, each run behind the proxy: right file and line for four element
 |---|---|---|---|---|
 | React 19.3, Vite 8 | yes | yes | yes | yes |
 | React 18, Vite 6 | yes | yes | yes | yes |
+| React 19 with Radix and MUI, the shadcn way | yes | yes | yes | yes |
 | Next.js 16.5, Turbopack and webpack, server and client components | yes | yes | yes | yes |
 | Vue 3, Vite 8 | yes | when only one tag in the file can be it | yes | yes |
 | Svelte 5, Vite 8 | yes | yes | no | yes |
@@ -216,6 +217,12 @@ Small real apps, each run behind the proxy: right file and line for four element
 
 Run again on 28 December, one at a time, on the code of 13377d1: 54 of 54 checks right. All in Chromium. React 19 and Next.js also in Firefox, fully, and in WebKit the day before, where Next.js gives only the component:
 Safari leaves the place out of its stacks for server components and for the outermost element of a component.
+
+**Parts from packages, and where a shared component is used (1 January 2027, 0.2.0).** Until then, an element that Radix or MUI had made came
+without any file: three of six in `test/apps/react19-library`. Now all six are right in Chromium and Firefox. In WebKit three are, and the other
+three say the component and where it is used (`in Button, used in src/Order.tsx:6`), but not the component's own file.
+All the apps above ran again that day in Chromium, with the right place of use for what stands in a component.
+Astro does not say where a component is used.
 
 Production builds have no traces, so there only the element is known. Not tried: Nuxt, SvelteKit, Remix, Angular (no
 source), Solid (no source), monorepos.

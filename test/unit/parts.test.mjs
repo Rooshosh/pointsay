@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { dropInvented, findInTemplate, findUnheard, LanguageFinder, readStack, Recording, Resampler, Reviews, Segmenter, SourceMap, whisperCode } from '../../.test-build/internals.mjs';
+import { dropInvented, findInTemplate, findUnheard, LanguageFinder, readStack, Recording, Resampler, Reviews, Segmenter, SourceMap, Sources, sourceText, whisperCode } from '../../.test-build/internals.mjs';
 
 const tone = (seconds, rate, pitch = 440, level = 0.3) => Float32Array.from({ length: seconds * rate }, (_, i) => level * Math.sin((2 * Math.PI * pitch * i) / rate));
 const loudness = sound => Math.sqrt(sound.reduce((sum, sample) => sum + sample * sample, 0) / sound.length);
@@ -138,11 +138,12 @@ test('speech without words is found again', () => {
 });
 
 test('stacks of all three browsers', () => {
-  const place = [{ url: 'http://localhost:4747/src/App.tsx?t=1', line: 23, column: 20 }];
+  const place = [{ url: 'http://localhost:4747/src/App.tsx?t=1', name: 'App', line: 23, column: 20 }];
   assert.deepEqual(readStack('Error: react-stack-top-frame\n    at App (http://localhost:4747/src/App.tsx?t=1:23:20)'), place);
   assert.deepEqual(readStack('App@http://localhost:4747/src/App.tsx?t=1:23:20\n'), place);
   assert.deepEqual(readStack('    at async Page (about://React/Server/webpack-internal:///(rsc)/./app/page.tsx?5:25:88)')[0], {
     url: 'about://React/Server/webpack-internal:///(rsc)/./app/page.tsx?5',
+    name: 'Page',
     line: 25,
     column: 88,
   });
@@ -157,6 +158,26 @@ test('source maps, also in sections', () => {
   const sections = { sections: [{ offset: { line: 0, column: 0 }, map: { sources: ['b.ts'], mappings: 'AAAA' } }, { offset: { line: 10, column: 0 }, map }] };
   assert.deepEqual(new SourceMap(sections, from).find(12, 9), { file: 'http://localhost/src/a.ts', line: 3 });
   assert.equal(new SourceMap(map, from).find(3, 1), undefined);
+});
+
+test('a shared component also names where it is used', async () => {
+  const sources = new Sources(new URL('http://localhost:1/'), '/site');
+  const find = async (...places) => {
+    const [inside, ...used] = places.map(([file, line, component]) => ({ file: file && `/site/${file}`, line, component }));
+    const target = { tag: 'button', raw: { ...inside, used } };
+    await sources.resolve([target]);
+    return target.source && sourceText(target.source);
+  };
+  const button = ['Button.jsx', 5, 'Button'];
+  assert.equal(await find(button), 'Button.jsx:5 (Button)');
+  assert.equal(await find(button, ['Card.jsx', 9, 'Card'], ['Shop.jsx', 12, 'Shop'], ['App.jsx', 3, 'App']), 'Button.jsx:5 (Button), used in Card.jsx:9 (Card), which is used in Shop.jsx:12 (Shop)');
+  // Made in a package: the first place of one's own counts.
+  assert.equal(await find(['node_modules/ui/b.js', 1, 'Base'], ['node_modules/ui/a.js', 1, 'Chip'], button, ['Shop.jsx', 12, 'Shop']), 'Button.jsx:5 (Button), used in Shop.jsx:12 (Shop)');
+  // Not known is not the same as made in a package.
+  assert.equal(await find([undefined, undefined, 'Button'], ['Shop.jsx', 12, 'Shop']), 'in Button, used in Shop.jsx:12 (Shop)');
+  assert.equal(await find(['node_modules/ui/b.js', 1, 'Base']), 'in Base');
+  // A tree in a tree says it once.
+  assert.equal(await find(['Tree.jsx', 4, 'Tree'], ['Tree.jsx', 8, 'Tree'], ['Tree.jsx', 8, 'Tree'], ['Shop.jsx', 2, 'Shop']), 'Tree.jsx:4 (Tree), used in Tree.jsx:8 (Tree), which is used in Shop.jsx:2 (Shop)');
 });
 
 test('a line in a Vue template only when there is no doubt', async () => {

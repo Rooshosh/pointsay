@@ -61,10 +61,13 @@ another computer, `--address`.
 | | Element | File and line |
 |---|---|---|
 | React 18 and 19, with Vite | yes | yes |
+| Parts from Radix, shadcn/ui or MUI | yes | the place in your code that uses them |
 | Next.js 16 | yes | yes (in Safari's engine only the component's name) |
 | Svelte 5, Astro 5 and 7 | yes | yes |
 | Vue 3 | yes | the file; the line when only one tag in it can be meant |
 | Anything else, or a finished site | yes | no |
+
+A shared component also says where it is used: `src/Button.jsx:3 (Button), used in src/Services.jsx:15 (Services)`.
 
 pointsay stands between your browser and your dev server and adds one script to the page. Hot reload and streaming go on as before.
 

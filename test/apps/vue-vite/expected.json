@@ -1,2 +1,2 @@
 { "url": "http://localhost:5311/", "hot": ["src/App.vue", "Menu today", "Menu tonight"],
-  "sources": { "h1": "src/App.vue:11 (App)", "button.add": "src/App.vue:12 (App)", ".card h2": "src/Card.vue:7 (Card)", ".card .price": "src/App.vue:14 (App)" } }
+  "sources": { "h1": "src/App.vue:11 (App)", "button.add": "src/App.vue:12 (App)", ".card h2": "src/Card.vue:7 (Card), used in src/App.vue:13 (App)", ".card .price": "src/App.vue:14 (App)" } }

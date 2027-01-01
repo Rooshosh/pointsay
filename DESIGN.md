@@ -74,6 +74,10 @@ Proven on 27 December 2026: Whisper base with word times (`onnx-community/whispe
   map of the dev server. React 18 under Vite counts lines wrongly, and the same map puts that right. Vue has no lines: one
   is given only when a single tag in the file can be the element. Astro's toolbar removes its traces, so the page script
   notes them as they go. Where Safari tells only the component, the review says only that.
+- A shared component also names where it is used: `src/Button.jsx:3 (Button), used in src/Services.jsx:15 (Services)`, two
+  steps at most. Left out where the app itself uses it just once, for then there is nothing to mix up (counted in React only).
+- A part from a package (Radix, MUI) was made inside the package, which nobody wants to open. There the first place in the
+  project's own code counts. Only when the stack shows the package: what Safari leaves out is unknown, not a package.
 
 ## Parts
 

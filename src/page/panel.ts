@@ -1,6 +1,6 @@
 /** Shows what was said, with the marks in it, and lets the person put it right. */
 import { LANGUAGES } from '../shared/languages.js';
-import { sourceText, toMarkdown } from '../shared/markdown.js';
+import { placeText, sourceText, toMarkdown } from '../shared/markdown.js';
 import type { Mark, Review, Token } from '../shared/types.js';
 import { h, icon } from './dom.js';
 import { whisperCode } from './language.js';
@@ -99,7 +99,7 @@ export class Panel {
   private thing({ number, target }: Mark): HTMLElement {
     const { source, selected, text } = target;
     const words = selected ?? text;
-    const file = source && sourceText(source);
+    const file = source && placeText(source);
     const item = h(
       'li',
       { class: 'thing', 'data-mark': number },
@@ -109,7 +109,7 @@ export class Panel {
         { class: 'what' },
         h('div', {}, h('span', { class: 'name' }, target.name), words && ` “${words}”`),
         // The end of a path says more than its start, so that is what stays when it is too long.
-        h('div', { class: file ? 'where file' : 'where', title: file ?? target.path }, h('bdi', {}, file ?? target.path)),
+        h('div', { class: file ? 'where file' : 'where', title: source ? sourceText(source) : target.path }, h('bdi', {}, file ?? target.path)),
       ),
       h('button', { class: 'quiet', title: 'Remove this mark', 'aria-label': `Remove mark ${number}`, onclick: () => this.remove(number) }, icon(CROSS)),
     );

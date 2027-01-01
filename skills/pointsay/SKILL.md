@@ -31,7 +31,7 @@ Do not ask for a review when the request is clear already.
 - "Not clicked, the pointer only rested here" is a hint and no more. Use it when the words clearly point at something ("this headline") and there is no mark for it. Otherwise ignore it, and never change something only because it is listed there.
 - If "this" has neither a mark nor a hint that fits, ask which one, or ask for another review with clicks.
 - The words come from speech recognition. "Read" may be "red". Names and numbers are the likeliest to be wrong; the element's own text helps.
-- The file and line are where the element is written. If that is a shared component, look at who uses it before you change it for everybody.
+- The file and line are where the element is written. `Button.tsx:5 (Button), used in Shop.tsx:12 (Shop)` means a shared component: a change in the first file changes it everywhere, so for "just this one" change the second.
 - Sizes and fonts are what the browser showed, so you know what "bigger" starts from.
 - No source line means that none was found. Search for the text or the class.
 

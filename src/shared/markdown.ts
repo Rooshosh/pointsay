@@ -38,7 +38,11 @@ function describe({ number, target }: Mark, start: string): string {
   return lines.join('\n    ');
 }
 
-export function sourceText({ file, line, component }: Source): string {
+export function sourceText({ used = [], ...source }: Source): string {
+  return [source, ...used].map(placeText).join(', used in ').replace(/(, used in .*), used in /, '$1, which is used in ');
+}
+
+export function placeText({ file, line, component }: Source): string {
   const place = file && (line ? `${file}:${line}` : file);
   if (!place) return `in ${component}`;
   return component ? `${place} (${component})` : place;

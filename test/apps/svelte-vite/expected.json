@@ -1,2 +1,2 @@
 { "url": "http://localhost:5311/", "hot": ["src/App.svelte", "Menu today", "Menu tonight"],
-  "sources": { "h1": "src/App.svelte:9", "button.add": "src/App.svelte:10", ".card h2": "src/Card.svelte:6", ".card .price": "src/App.svelte:13" } }
+  "sources": { "h1": "src/App.svelte:9", "button.add": "src/App.svelte:10", ".card h2": "src/Card.svelte:6, used in src/App.svelte:12", ".card .price": "src/App.svelte:13" } }

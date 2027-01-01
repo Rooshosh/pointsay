@@ -68,9 +68,8 @@ try {
   Object.entries(sources).forEach(([selector, wanted], i) => {
     const source = marks[i]?.target.source;
     const found = source && sourceText(source);
-    // Safari leaves frames out of its stacks, so there the component must do.
-    const component = /\((.*)\)/.exec(wanted)?.[1];
-    if (process.env.BROWSER === 'webkit' && found === `in ${component}`) return console.log(`part  source of ${selector}: only ${found}`);
+    // Safari leaves frames out of its stacks, so there the component must do. It must never pass off another place as this one.
+    if (process.env.BROWSER === 'webkit' && found?.startsWith('in ')) return console.log(`part  source of ${selector}: only ${found}`);
     check(`source of ${selector}: ${found}`, () => assert.equal(found, wanted));
   });
   if (process.argv.includes('--picture')) await page.screenshot({ path: join('work', `${name}.png`) });

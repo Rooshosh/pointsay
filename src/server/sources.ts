@@ -12,6 +12,9 @@ import { fetchText, readMap, type SourceMap } from './source-map.js';
 /** Code of the framework itself and of packages is not where anybody wants to look. */
 const NOT_THEIRS = /(^|\/)node_modules\/|\/@vite\/|\/@react-refresh|^node:|\(rsc\)\/\.\/node_modules|<anonymous>/;
 
+/** Button in Card in Services: more would only be reading for the agent. */
+const MOST_USED = 2;
+
 export class Sources {
   private readonly maps = new Map<string, Promise<SourceMap | undefined>>();
 
@@ -34,15 +37,40 @@ export class Sources {
     );
   }
 
-  private async find({ file, line, column, component, frames = [] }: RawSource, target: Target): Promise<Source | undefined> {
+  /**
+   * The nearest place in somebody's own code, and where it is used. A part from a package was made in the package, which
+   * nobody wants to open, so there it begins where the part is used. What is merely unknown is said to be unknown.
+   */
+  private async find({ used = [], ...inside }: RawSource, target: Target): Promise<Source | undefined> {
+    const raws = [inside, ...used];
+    const names = raws.map(({ component }) => component);
+    const places = await Promise.all(raws.map((raw, i) => this.place(raw, i ? { tag: raw.tag ?? '' } : target, names).catch(() => undefined)));
+    let at = places.findIndex(place => place !== 'package');
+    const source = places[at] as Source | undefined;
+    if (!source) return inside.component ? { component: inside.component } : undefined;
+    // What one component wrote and another one shows, such as a link in <Button asChild>, is used where its writer is.
+    while (at < raws.length && raws[at].component !== source.component) at++;
+    const around: Source[] = [];
+    for (const [i, place] of places.entries()) {
+      if (i <= at || raws[i].once) continue;
+      if (typeof place !== 'object' || !place.file || around.length === MOST_USED) continue;
+      if (![source, ...around].some(({ file, line }) => file === place.file && line === place.line)) around.push(place);
+    }
+    return { ...source, ...(around.length && { used: around }) };
+  }
+
+  private async place({ file, line, column, component, frames = [] }: RawSource, target: Pick<Target, 'tag' | 'classes'>, names: (string | undefined)[] = []): Promise<Source | 'package' | undefined> {
+    if (file && NOT_THEIRS.test(file)) return 'package';
     if (file?.endsWith('.vue')) return this.source(this.shorten(file), await findInTemplate(file, target), component);
     if (file) return this.source(this.shorten(file), (line && column && (await this.correct(file, line, column))) || line, component);
-    for (const frame of frames) {
-      if (NOT_THEIRS.test(frame.url)) continue;
-      const place = await this.look(frame);
-      if (place && !NOT_THEIRS.test(place.file)) return this.source(place.file, place.line, component);
+    let inPackage = false;
+    for (const [i, frame] of frames.entries()) {
+      const place = NOT_THEIRS.test(frame.url) ? undefined : await this.look(frame);
+      if (place && !NOT_THEIRS.test(place.file)) return this.source(place.file, place.line, frame.name && names.includes(frame.name) ? frame.name : component);
+      // The first is React, which makes the element. Safari often leaves out who asked for it, and then nothing is known.
+      inPackage ||= i > 0 && (!!place || /node_modules/.test(frame.url));
     }
-    return component ? { component } : undefined;
+    return inPackage ? 'package' : component ? { component } : undefined;
   }
 
   /**
@@ -124,7 +152,7 @@ function real(path: string): string {
  * Vue tells the file but not the line. The element must come from one of the tags of its kind in that file, so when only
  * one of them can be it, that is the line. Otherwise it stays unknown.
  */
-export async function findInTemplate(file: string, { tag, classes = [] }: Target): Promise<number | undefined> {
+export async function findInTemplate(file: string, { tag, classes }: Pick<Target, 'tag' | 'classes'>): Promise<number | undefined> {
   const code = await readFile(file, 'utf8').catch(() => '');
   const begin = code.search(/^<template[\s>]/m);
   const end = code.lastIndexOf('</template>');
@@ -133,7 +161,7 @@ export async function findInTemplate(file: string, { tag, classes = [] }: Target
   for (const match of code.matchAll(new RegExp(`<${tag}(?=[\\s/>])((?:"[^"]*"|'[^']*'|[^>"'])*)>`, 'g'))) {
     if (match.index < begin || match.index > end) continue;
     const written = /(?:^|\s)class="([^"]*)"/.exec(match[1])?.[1].split(/\s+/).filter(Boolean) ?? [];
-    if (written.every(name => classes.includes(name))) found.push(match.index);
+    if (!classes || written.every(name => classes.includes(name))) found.push(match.index);
   }
   return found.length === 1 ? code.slice(0, found[0]).split('\n').length : undefined;
 }

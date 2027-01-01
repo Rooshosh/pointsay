@@ -40,6 +40,8 @@ export interface Source {
   file?: string;
   line?: number;
   component?: string;
+  /** Where that component is used, nearest first. */
+  used?: Source[];
 }
 
 /** Where a position in served code must first be looked up in its source map. */
@@ -49,12 +51,20 @@ export interface RawSource {
   line?: number;
   column?: number;
   component?: string;
+  /** In Vue, where only the file is known: the component whose tag it is. */
+  tag?: string;
   /** Stack frames, innermost first. */
   frames?: Frame[];
+  /** The app uses this component in one place only, so nobody needs to be told where. */
+  once?: boolean;
+  /** The same for the component it stands in, then for the one around that, and so on. */
+  used?: RawSource[];
 }
 
 export interface Frame {
   url: string;
+  /** The function, where the browser says it. */
+  name?: string;
   line: number;
   column: number;
 }
