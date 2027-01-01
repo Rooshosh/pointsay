@@ -1,0 +1,33 @@
+.try {
+  color: #f4f1ea;
+  background: #1b2429;
+  font-size: 15px;
+}
+
+.try-inside {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 20px 32px;
+}
+
+.try ol {
+  margin: 10px 0;
+  padding-left: 20px;
+}
+
+.try em {
+  border-bottom: 2px solid #e5484d;
+  font-style: normal;
+}
+
+.try-small {
+  color: #b9c4c9;
+}
+
+.try code {
+  margin-right: 12px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  color: #f4f1ea;
+  background: #0005;
+}

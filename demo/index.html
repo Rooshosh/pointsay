@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Try pointsay: talk about a web page while you point at it</title>
+    <meta name="description" content="Press the button, talk, and click what you mean. Your coding agent gets your words with the exact element and source file behind every &quot;this&quot;. Runs in this page, nothing to install." />
+    <meta property="og:title" content="Try pointsay on a made-up bicycle shop" />
+    <meta property="og:description" content="Talk about a web page while you click on what you mean. Your coding agent gets the words, the elements and the source lines." />
+    <meta property="og:image" content="https://raw.githubusercontent.com/Rooshosh/pointsay/main/docs/demo.gif" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23e5484d'/></svg>" />
+    <link rel="stylesheet" href="shop.css" />
+    <link rel="stylesheet" href="demo.css" />
+    <script src="pointsay.js"></script>
+  </head>
+  <body>
+    <aside class="try">
+      <div class="try-inside">
+        <p class="try-title"><strong>Try pointsay on this page.</strong> It is the real tool; only the bicycle shop below is made up.</p>
+        <ol>
+          <li>Press the round button in the corner and allow the microphone.</li>
+          <li>Talk, and click what you mean: “Make <em>this button</em> bigger. <em>This heading</em> is shouting.”</li>
+          <li>Press it again. You get what your coding agent would get.</li>
+        </ol>
+        <p class="try-small">Your voice stays in this browser. The first time, it fetches the speech model (80 MB) from Hugging Face.</p>
+        <p class="try-small">On your own site: <code>npx pointsay http://localhost:3000</code> <a href="https://github.com/Rooshosh/pointsay">pointsay on GitHub</a> · <a href="NOTICE.txt">licences</a></p>
+      </div>
+    </aside>
+    <div id="root"></div>
+    <script src="shop.js"></script>
+  </body>
+</html>

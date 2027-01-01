@@ -5,6 +5,8 @@ source file behind every "this".
 
 ![Somebody says "This button is far too small. This heading is shouting, make it lighter. And this one sells best, so put it first", clicking each thing. The words appear with numbered marks, go to Claude Code, and the page changes](https://raw.githubusercontent.com/Rooshosh/pointsay/main/docs/demo.gif)
 
+**[Try it in your browser](https://rooshosh.github.io/pointsay/)** on a made-up shop, with nothing to install. On your own site:
+
 ```sh
 npx pointsay http://localhost:3000
 ```

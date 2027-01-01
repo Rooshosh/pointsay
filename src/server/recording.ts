@@ -52,7 +52,7 @@ export class Recording {
   constructor(
     readonly id: string,
     private readonly start: RecordingStart,
-    private readonly speech: Speech,
+    private readonly speech: Pick<Speech, 'words' | 'languages'>,
     /** Set when the person has chosen a language. */
     language?: string,
   ) {

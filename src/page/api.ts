@@ -7,6 +7,9 @@ import type { SoundSource } from './sound.js';
 /** Our script knows where it came from, so it works behind the proxy and with a script tag alike. */
 const base = new URL('/__pointsay/', (document.currentScript as HTMLScriptElement | null)?.src ?? location.href);
 
+/** Said while the speech model is on its way. */
+export const PRIVACY = 'Your voice goes to pointsay and nowhere else.';
+
 export const url = (path: string) => new URL(path, base).href;
 
 export interface SentGesture {

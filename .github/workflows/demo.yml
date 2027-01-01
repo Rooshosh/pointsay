@@ -1,0 +1,36 @@
+# The demo page, https://rooshosh.github.io/pointsay/: built from main, tried in two browsers, then published.
+name: demo
+on:
+  push:
+    branches: [main]
+    paths: [demo/**, src/**, test/agent/app/**, test/browser/demo.test.mjs, scripts/build-demo.mjs, package-lock.json, .github/workflows/demo.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: demo
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npx tsc && node scripts/build-demo.mjs
+      # Not Firefox: Playwright's own build of it needs eight times as long for WebAssembly as Mozilla's.
+      - run: BROWSERS=chromium,webkit npm run test:demo
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: .demo
+          include-hidden-files: false
+      - id: publish
+        uses: actions/deploy-pages@v4

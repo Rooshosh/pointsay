@@ -1,6 +1,6 @@
 /** The button in the corner, and what happens after it is pressed. */
 import type { Review } from '../shared/types.js';
-import { api, Gone } from './api.js';
+import { api, Gone, PRIVACY } from './api.js';
 import { ClickGuard } from './clicks.js';
 import { now } from './clock.js';
 import { h } from './dom.js';
@@ -285,7 +285,7 @@ class Pointsay {
       if (speech.state !== 'loading' || !speech.total) return void (loading.isConnected && this.say('Writing it down'));
       if (!loading.isConnected) this.say(loading);
       const megabytes = (bytes: number) => Math.round(bytes / 1e6);
-      text.textContent = `Fetching the speech model, once: ${megabytes(speech.loaded)} of ${megabytes(speech.total)} MB. Your voice goes to pointsay and nowhere else.`;
+      text.textContent = `Fetching the speech model, once: ${megabytes(speech.loaded)} of ${megabytes(speech.total)} MB. ${PRIVACY}`;
       bar.style.width = `${(100 * speech.loaded) / speech.total}%`;
     }, 300);
   }

@@ -16,7 +16,7 @@ export interface TimedWord {
 }
 
 export class Engine {
-  private constructor(private readonly pipe: AutomaticSpeechRecognitionPipeline) {}
+  constructor(private readonly pipe: AutomaticSpeechRecognitionPipeline) {}
 
   static async load(directory: string, model: string, wasmDirectory: string, threads: number): Promise<Engine> {
     env.allowRemoteModels = false;
