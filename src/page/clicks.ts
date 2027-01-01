@@ -25,12 +25,15 @@ export class ClickGuard {
   private holding = false;
   private used = false;
   private released = 0;
+  /** A finger has come down. It may also be going to scroll. */
+  private finger: (() => void) | undefined;
 
   /** Make it before the page's own scripts run, so that it hears everything first. */
   constructor(private readonly isOurs: (element: Element) => boolean) {
     addEventListener('pointerdown', event => this.press(event), true);
     addEventListener('mousedown', event => this.holding && this.hold(event, this.mayNotStart(event)), true);
     addEventListener('pointerup', event => this.release(event), true);
+    addEventListener('pointercancel', () => (this.finger = this.last = undefined), true);
     addEventListener('mouseup', event => this.holding && this.hold(event, false), true);
     addEventListener('dragstart', event => this.holding && this.hold(event, true), true);
     // One that comes from a key, or from the page itself, has no count.
@@ -43,11 +46,13 @@ export class ClickGuard {
 
   stop(): void {
     this.listener = this.last = undefined;
+    this.finger = undefined;
     this.holding = false;
   }
 
   private press(event: PointerEvent): void {
     this.holding = this.used = false;
+    this.finger = undefined;
     clearTimeout(this.released);
     if (!this.listener || event.button !== 0 || !event.isPrimary) return;
     const { clientX: x, clientY: y, timeStamp: time } = event;
@@ -61,11 +66,14 @@ export class ClickGuard {
     if (isSecond) return;
     this.holding = true;
     this.hold(event, false);
-    this.listener.onClick(event, hit, acts);
+    if (event.pointerType === 'touch') this.finger = () => this.listener?.onClick(event, hit, acts);
+    else this.listener.onClick(event, hit, acts);
   }
 
   private release(event: PointerEvent): void {
     if (this.holding) this.hold(event, false);
+    this.finger?.();
+    this.finger = undefined;
     const { used } = this;
     // Text is selected only after this event, and a second press may change it again.
     this.released = window.setTimeout(() => this.listener?.onRelease(used));

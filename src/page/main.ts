@@ -25,6 +25,8 @@ const LONGEST_LAG = 1000;
 const NEAR_NOTE = 8;
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 const SHORTCUT = isMac ? '⌥S' : 'Alt+S';
+/** A phone or a tablet: there is no key to press, and nothing to click. */
+const byFinger = matchMedia('(hover: none) and (pointer: coarse)').matches;
 
 type State = 'idle' | 'starting' | 'recording' | 'working';
 
@@ -138,7 +140,7 @@ class Pointsay {
     } catch (error) {
       this.setState('idle');
       const blocked = (error as Error).name === 'NotAllowedError';
-      this.say(blocked ? `Press here or ${SHORTCUT} to go on talking` : 'Click anywhere to go on talking');
+      this.say(blocked ? `Press here${byFinger ? '' : ` or ${SHORTCUT}`} to go on talking` : 'Click anywhere to go on talking');
       if (!blocked) this.resumeOnPress();
     } finally {
       clearTimeout(asking);
@@ -191,9 +193,9 @@ class Pointsay {
   /** The one thing worth knowing at this moment. */
   private hint(seconds: number): string {
     if (seconds > 5 && !this.sound?.heard) return 'I hear nothing. Is this the right microphone?';
-    if (performance.now() - this.heldBack < 3000) return 'Marked. Double-click opens or presses it';
-    if (!this.caught || seconds < 6) return 'Talk. Click what you mean';
-    return `${SHORTCUT} when you are done`;
+    if (performance.now() - this.heldBack < 3000) return `Marked. ${byFinger ? 'Double-tap' : 'Double-click'} opens or presses it`;
+    if (!this.caught || seconds < 6) return `Talk. ${byFinger ? 'Tap' : 'Click'} what you mean`;
+    return byFinger ? 'Press again when you are done' : `${SHORTCUT} when you are done`;
   }
 
   private send(last = false): Promise<unknown> {

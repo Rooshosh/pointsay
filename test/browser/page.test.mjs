@@ -131,6 +131,24 @@ inBrowsers(stage => {
     await page.context().close();
   });
 
+  test('a finger marks what it taps and nothing it only scrolls from', async () => {
+    const page = await stage.open();
+    await begin(page);
+    const finger = (...types) =>
+      page.evaluate(types => {
+        const { x, y } = document.querySelector('h1').getBoundingClientRect();
+        const how = { bubbles: true, isPrimary: true, pointerType: 'touch', clientX: x + 5, clientY: y + 5 };
+        for (const type of types) document.querySelector('h1').dispatchEvent(new PointerEvent(type, how));
+      }, types);
+    await finger('pointerdown', 'pointercancel');
+    await page.waitForTimeout(100);
+    assert.equal(await page.locator(ui('.caught')).count(), 0);
+    await finger('pointerdown', 'pointerup');
+    await page.locator(ui('.caught')).waitFor();
+    assert.equal(await page.locator(ui('.caught')).count(), 1);
+    await page.context().close();
+  });
+
   test('selected text is a mark, and circling or resting is not', async () => {
     const page = await stage.open();
     await begin(page);

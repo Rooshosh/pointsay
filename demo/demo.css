@@ -31,3 +31,38 @@
   color: #f4f1ea;
   background: #0005;
 }
+
+/* The shop itself is the one the agents are tested on, so what a phone needs stands here. */
+@media (max-width: 760px) {
+  .try-inside,
+  .header,
+  .footer,
+  .hero,
+  .section {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
+  .header {
+    flex-wrap: wrap;
+    gap: 12px 20px;
+  }
+
+  .hero {
+    padding-top: 32px;
+    padding-bottom: 32px;
+  }
+
+  .hero h1 {
+    font-size: 38px;
+  }
+
+  .grid.three,
+  .grid.four {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  table {
+    width: 100%;
+  }
+}
